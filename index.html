@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Kifaya">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" href="icon-180.png">
 <style>body{margin:0}</style>
-<script>window.__PHONE__=true; window.__BUILD__="1.38 (17 Dec 2026)";
+<script>window.__PHONE__=true; window.__BUILD__="1.39 (17 Dec 2026)";
 (function(){
  var KEY="mm.store", store={}, L=[];
  try{ store=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){ store={}; }
@@ -136,6 +136,16 @@ h2{font-size:17px;font-weight:700;text-wrap:balance}
 .seg button[data-k="People"][aria-pressed="true"]{background:var(--cob)}
 .seg button{font-size:12.5px !important;padding:10px 1px !important}
 .field{display:flex;flex-direction:column;gap:6px}
+.datebtn{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;font:500 16px var(--font);color:var(--ink);background:var(--surface);border:0;border-radius:10px;padding:11px 12px;cursor:pointer;touch-action:manipulation}
+.datebtn svg{width:20px;height:20px;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round}
+.cal{background:var(--surface);border:0;border-radius:16px;padding:10px 10px 12px;margin-top:4px}
+.calhead{display:flex;justify-content:space-between;align-items:center;padding:2px 4px 8px;font:600 16px var(--font)}
+.calnav{width:40px;height:36px;border:0;border-radius:10px;background:var(--chip);color:var(--ink);font:600 22px/1 var(--font);cursor:pointer}.calnav:disabled{opacity:.3;cursor:default}
+.calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.calwd{font:600 12px var(--font);color:var(--muted);padding:4px 0}
+.calday{height:40px;border:0;border-radius:12px;background:none;color:var(--ink);font:500 16px var(--font);cursor:pointer;touch-action:manipulation}
+.calday.today{box-shadow:inset 0 0 0 1.5px var(--ink)}.calday.on{background:var(--ink);color:var(--bg)}
+.calday:disabled{opacity:.22;cursor:default}
 .field label,.flab{font-size:12.5px;font-weight:600;color:var(--muted)}
 input,select{font:500 16px var(--font);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:11px 12px;width:100%;min-width:0}
 .amount{font-size:30px;font-weight:700;padding:12px 14px}
@@ -1419,7 +1429,7 @@ function drawSheet(){
     <div class="row"><h2>Scan a receipt</h2><button class="linkbtn" id="scanCancel">Cancel</button></div>
     <div class="scanview">${sc.thumb?`<img src="${sc.thumb}" alt="Your receipt">`:""}<p style="font:600 17px var(--font);margin:0" id="scanMsg">${esc(sc.msg||"Reading the receipt…")}</p>
     <div class="scanbar"><i id="scanPct" style="width:${Math.round((sc.pct||0)*100)}%"></i></div>
-    <p class="small muted" style="margin:0;max-width:280px">This happens on your phone. The photo is not sent anywhere${sc.first?". The first scan downloads the reader once (about 7 MB)":""}.</p></div></div></div>`;
+    <p class="small muted" style="margin:0;max-width:280px">This happens on your phone. The photo is not sent anywhere${sc.first?". The first scan downloads the reader once (about 15 MB)":""}.</p></div></div></div>`;
     return; }
   const e=sheet.e, t=e.type, names=acctNames();
   const pOut=t==="People" && (e.act==="lend"||e.act==="iPaid");
@@ -1447,7 +1457,7 @@ function drawSheet(){
     <div class="field"><label for="note">${t==="Received"?(e.src==="Project"?"Which project / client":e.src==="Family"?"Who in the family":e.src==="Person"?"Who":"From who / what"):"Note (optional)"}</label><input id="note" autocomplete="off" placeholder="${t==="Received"?"Mark, logo project":t==="Spent"?"electricity":t==="People"?"what it was for":"atm"}" value="${esc(e.note)}">${t==="Received" && recentSources().length?`<div class="chips" style="margin-top:6px">${recentSources().map(x=>`<button type="button" class="chip" data-rname="${esc(x.name)}" data-rsrc="${esc(x.src)}" aria-pressed="${String(e.note||"").toLowerCase()===x.name.toLowerCase()}">${esc(x.name)}</button>`).join("")}</div>`:""}</div>
     ${t==="Spent" && feeRule().on && (e.cats||[]).some(feeCat) && !sheet.editing && !e.nofee?`<div class="field"><label for="fee">Bank fee (saved as its own entry)</label><input id="fee" class="num" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(e.feeTxt!=null?e.feeTxt:(cardFee(parseAmount(e.amount))||""))}"><p class="small muted" style="margin-top:4px">Worked out as ${esc(feeText())}. If your bank charged something else, change it. Clear it if there was no fee.</p></div>`:""}
     ${t==="Spent"||t==="Received"?`<button type="button" class="chip passchip" data-pass="1" aria-pressed="${!!e.pass}">${e.pass?"✓ ":""}Not my money (just passing through)</button>${e.pass?`<p class="note" style="margin-top:-6px">Changes your ${esc(wallet(e.from||({Spent:S.defaults.spent,Received:S.defaults.received}[t])))} balance, but isn't counted as your income or spending.</p>`:""}`:""}
-    <div class="field"><label for="date">Date</label><input type="date" id="date" max="${todayStr()}" value="${esc(e.date)}"></div>
+    <div class="field"><span class="flab">Date</span><button type="button" class="datebtn" id="dateBtn" aria-expanded="${!!sheet.cal}">${esc(calLabel(e.date))}<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></button><input type="hidden" id="date" value="${esc(e.date)}">${sheet.cal?calHtml(e.date):""}</div>
     <button class="primary" id="saveBtn">${sheet.editing?"Save changes":"Save"}</button>
     ${sheet.editing?`<button class="ghost danger" id="delBtn">Delete</button>`:""}
   </div></div>`;
@@ -1458,6 +1468,15 @@ function drawSheet(){
 }
 function readSheetInputs(){ if(!sheet) return; const a=document.getElementById("amt"), n=document.getElementById("note"), d=document.getElementById("date"), w=document.getElementById("who"); if(w) sheet.e.who=w.value;
   if(a) sheet.e.amount=a.value; if(n) sheet.e.note=n.value; if(d) sheet.e.date=d.value||todayStr(); const f=document.getElementById("fee"); if(f && sheet.e.feeTxt!=null) sheet.e.feeTxt=f.value; sheet.e.feeNow=f?f.value:""; }
+/* the date picker: Kifaya's own calendar, because iPhones ignore "no dates after today" on the built-in one */
+const CAL_M=["January","February","March","April","May","June","July","August","September","October","November","December"];
+function calLabel(d){ const t=todayStr(); if(d===t) return "Today, "+shortDate(d); const y=new Date(Date.now()-864e5); const ys=y.getFullYear()+"-"+pad(y.getMonth()+1)+"-"+pad(y.getDate()); if(d===ys) return "Yesterday, "+shortDate(d);
+  const [Y,M,D]=String(d).split("-").map(Number); return D+" "+CAL_M[M-1].slice(0,3)+" "+Y; }
+function calHtml(sel){ const c=sheet.cal, t=todayStr(), first=new Date(c.y,c.m,1), days=new Date(c.y,c.m+1,0).getDate(), lead=(first.getDay()+6)%7, now=new Date(), atNow=c.y===now.getFullYear()&&c.m===now.getMonth();
+  let h=`<div class="cal"><div class="calhead"><button type="button" class="calnav" data-calmon="-1" aria-label="Previous month">‹</button><b>${CAL_M[c.m]} ${c.y}</b><button type="button" class="calnav" data-calmon="1" aria-label="Next month" ${atNow?"disabled":""}>›</button></div><div class="calgrid">`;
+  ["M","T","W","T","F","S","S"].forEach(x=>h+=`<span class="calwd">${x}</span>`); for(let i=0;i<lead;i++) h+=`<span></span>`;
+  for(let d=1;d<=days;d++){ const ds=c.y+"-"+pad(c.m+1)+"-"+pad(d), fut=ds>t; h+=`<button type="button" class="calday${ds===sel?" on":""}${ds===t?" today":""}" ${fut?"disabled":`data-day="${ds}"`}>${d}</button>`; }
+  return h+`</div></div>`; }
 async function saveSheet(){
   readSheetInputs(); const e=sheet.e, t=e.type, err=document.getElementById("amtErr");
   const amt=parseAmount(e.amount);
@@ -1611,10 +1630,10 @@ function parseReceipt(text, cats){
      it can't be smaller than the biggest item, and it can't be more than the cash paid. The one that passes the most checks wins. */
   const near=(a,b)=>isFinite(a)&&isFinite(b)&&Math.abs(a-b)<1;
   const maxItem=items.reduce((m,x)=>Math.max(m,x.amount),0), cc=isFinite(cash)&&isFinite(change)&&cash>change?Math.round((cash-change)*100)/100:NaN;
-  const cands=tC.map(c=>({v:c.v,base:3-c.r*0.3})); [sub, items.length>1?sum:NaN, cc].forEach(v=>{ if(isFinite(v)&&v>0) cands.push({v,base:0}); });
+  const cands=tC.map(c=>({v:c.v,base:3-c.r*0.3,src:"t"})); [[sub,"sub"],[items.length>1?sum:NaN,"sum"],[cc,"cc"]].forEach(([v,src])=>{ if(isFinite(v)&&v>0) cands.push({v,base:0,src}); });
   let total=NaN, best=-99, sure=false;
-  cands.forEach(c=>{ let sc=c.base, ok=0;
-    if(items.length>1 && near(c.v,sum)){ sc+=3; ok++; } if(near(c.v,sub)){ sc+=3; ok++; } if(near(c.v,cc)){ sc+=3; ok++; }
+  cands.forEach(c=>{ let sc=c.base, ok=0;   /* a number never confirms itself: the items' sum can't confirm the items' sum */
+    if(items.length>1 && c.src!=="sum" && near(c.v,sum)){ sc+=3; ok++; } if(c.src!=="sub" && near(c.v,sub)){ sc+=3; ok++; } if(c.src!=="cc" && near(c.v,cc)){ sc+=3; ok++; }
     if(c.base>0 && cands.some(o=>o!==c && o.base>0 && near(o.v,c.v))){ sc+=1; }
     if(maxItem && c.v<maxItem-0.5) sc-=6; if(isFinite(cash) && c.v>cash+0.5) sc-=6; if(c.v<10 && maxItem>=10) sc-=6;
     if(sc>best){ best=sc; total=c.v; sure=ok>0; } });
@@ -1680,6 +1699,58 @@ function strongClean(c){ const w=c.width, h=c.height, x=c.getContext("2d"), d=x.
 function receiptScore(g,conf){ const sum=g.items.reduce((s,x)=>s+x.amount,0), fits=g.total && g.items.length>1 && Math.abs(sum-g.total)<1;
   return (g.date?2:0)+(g.total?2:0)+(g.sure?3:0)+(g.time?1:0)+(fits?3:0)+Math.min(g.items.length,6)*0.2+(conf||0)/100; }
 function shrink(im,max){ const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)); const c=document.createElement("canvas"); c.width=Math.round(im.naturalWidth*k); c.height=Math.round(im.naturalHeight*k); c.getContext("2d").drawImage(im,0,0,c.width,c.height); return c; }
+/* ---------- PaddleOCR receipt reader (free, open source, runs on the phone). Its files are stored compressed in ocr/pp and unpacked once. ---------- */
+let ppP=null, ppBad=false;
+function ppLoad(onp){ if(ppP) return ppP;
+  ppP=(async()=>{
+    let simd=false; try{ simd=WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11])); }catch(x){}
+    if(!simd || typeof DecompressionStream==="undefined"){ ppBad=true; throw new Error("This phone can't run the newer reader"); }
+    const base=new URL("ocr/pp/",location.href).href; if(!window.ort) await loadScript(base+"ort.wasm.min.js");
+    let done=0; const tick=()=>{ done++; if(onp) onp(done/8); };
+    const get=async(k,n)=>{ const bufs=[]; for(let i=0;i<n;i++){ const r=await fetch(base+k+"."+i+".gz.bin"); if(!r.ok) throw new Error("download "+r.status); bufs.push(await r.arrayBuffer()); tick(); }
+      return new Uint8Array(await new Response(new Blob(bufs).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()); };
+    const [w,d,r,k]=await Promise.all([get("ort",2),get("det",1),get("rec",4),fetch(base+"keys.txt").then(x=>x.text())]); tick();
+    ort.env.wasm.numThreads=1; ort.env.wasm.proxy=false; ort.env.wasm.wasmPaths=base; ort.env.wasm.wasmBinary=w;
+    const det=await ort.InferenceSession.create(d,{executionProviders:["wasm"]}), rec=await ort.InferenceSession.create(r,{executionProviders:["wasm"]});
+    return {det,rec,keys:k.split(/\r?\n/).filter((x,i,a)=>!(i===a.length-1&&x===""))};
+  })();
+  ppP.catch(()=>{ ppP=null; }); return ppP; }
+const ppIdle=()=>new Promise(r=>setTimeout(r,0));
+async function ppText(im,onp){
+  const P=await ppLoad(p=>onp&&onp("load",p));
+  const k=Math.min(1,2000/Math.max(im.naturalWidth,im.naturalHeight)), IW=Math.round(im.naturalWidth*k), IH=Math.round(im.naturalHeight*k);
+  const src=document.createElement("canvas"); src.width=IW; src.height=IH; src.getContext("2d").drawImage(im,0,0,IW,IH);
+  /* 1. find where the text is */
+  const r=Math.min(1,960/Math.max(IW,IH)), W=Math.max(32,Math.round(IW*r/32)*32), H=Math.max(32,Math.round(IH*r/32)*32);
+  const dc=document.createElement("canvas"); dc.width=W; dc.height=H; const dx=dc.getContext("2d",{willReadFrequently:true}); dx.drawImage(src,0,0,W,H);
+  const px=dx.getImageData(0,0,W,H).data, t=new Float32Array(3*W*H), mean=[0.485,0.456,0.406], std=[0.229,0.224,0.225];
+  for(let i=0;i<W*H;i++) for(let c=0;c<3;c++) t[c*W*H+i]=(px[i*4+c]/255-mean[c])/std[c];
+  onp&&onp("read",0.05); await ppIdle();
+  const o=await P.det.run({[P.det.inputNames[0]]:new ort.Tensor("float32",t,[1,3,H,W])}), p=o[P.det.outputNames[0]].data;
+  const lab=new Int32Array(W*H).fill(-1), boxes=[], st=[]; let id=0;
+  for(let i=0;i<W*H;i++){ if(p[i]<0.3||lab[i]>=0) continue; let x0=1e9,y0=1e9,x1=-1,y1=-1,sum=0,n=0; st.push(i); lab[i]=id;
+    while(st.length){ const j=st.pop(), x=j%W, y=(j/W)|0; sum+=p[j]; n++; if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y;
+      if(x>0&&lab[j-1]<0&&p[j-1]>=0.3){ lab[j-1]=id; st.push(j-1); } if(x<W-1&&lab[j+1]<0&&p[j+1]>=0.3){ lab[j+1]=id; st.push(j+1); }
+      if(y>0&&lab[j-W]<0&&p[j-W]>=0.3){ lab[j-W]=id; st.push(j-W); } if(y<H-1&&lab[j+W]<0&&p[j+W]>=0.3){ lab[j+W]=id; st.push(j+W); } }
+    id++; if(n<6||sum/n<0.5) continue; const bw=x1-x0+1, bh=y1-y0+1, dist=bw*bh*1.6/(2*(bw+bh));
+    const b={x0:Math.max(0,Math.floor((x0-dist)/W*IW)),y0:Math.max(0,Math.floor((y0-dist)/H*IH)),x1:Math.min(IW,Math.ceil((x1+1+dist)/W*IW)),y1:Math.min(IH,Math.ceil((y1+1+dist)/H*IH))};
+    if(b.x1-b.x0>4&&b.y1-b.y0>4) boxes.push(b); }
+  /* 2. read each piece of text */
+  const rc=document.createElement("canvas"), rx=rc.getContext("2d",{willReadFrequently:true}), out=[];
+  for(let q=0;q<boxes.length;q++){ const b=boxes[q], bw=b.x1-b.x0, bh=b.y1-b.y0, RH=48, RW=Math.max(16,Math.min(1600,Math.round(bw*RH/bh)));
+    rc.width=RW; rc.height=RH; rx.drawImage(src,b.x0,b.y0,bw,bh,0,0,RW,RH); const d=rx.getImageData(0,0,RW,RH).data, tt=new Float32Array(3*RH*RW);
+    for(let i=0;i<RH*RW;i++) for(let c=0;c<3;c++) tt[c*RH*RW+i]=(d[i*4+c]/255-0.5)/0.5;
+    const ro=await P.rec.run({[P.rec.inputNames[0]]:new ort.Tensor("float32",tt,[1,3,RH,RW])}), ten=ro[P.rec.outputNames[0]], T=ten.dims[1], C=ten.dims[2], v=ten.data; let s2="", last=0;
+    for(let z=0;z<T;z++){ let m=-1e9, mi=0; for(let c=0;c<C;c++){ if(v[z*C+c]>m){ m=v[z*C+c]; mi=c; } } if(mi!==0 && mi!==last) s2+=mi-1<P.keys.length?P.keys[mi-1]:" "; last=mi; }
+    out.push({...b,t:s2}); onp&&onp("read",0.1+0.9*(q+1)/boxes.length); if(q%4===3) await ppIdle(); }
+  /* 3. put the pieces back into rows, straightening a tilted photo first */
+  let best=0, bs=-1; for(let a=-12;a<=12;a+=0.5){ const tn=Math.tan(a*Math.PI/180), hist=new Float64Array(H*2+W); for(let y=0;y<H;y+=2) for(let x=0;x<W;x+=2){ if(p[y*W+x]>=0.3){ const rr=Math.round(y-tn*x+W); if(rr>=0&&rr<hist.length) hist[rr]++; } } let sc=0; for(const h of hist) sc+=h*h; if(sc>bs){ bs=sc; best=a; } }
+  const tn=Math.tan(best*Math.PI/180)*(IH/H)/(IW/W);
+  out.forEach(b=>{ b.cy=(b.y0+b.y1)/2-tn*((b.x0+b.x1)/2); b.h=b.y1-b.y0; }); out.sort((a,b)=>a.cy-b.cy); const lines=[];
+  for(const b of out){ let L=null, bd=1e9; for(const l of lines){ const dd=Math.abs(l.cy-b.cy); if(dd<Math.min(l.h,b.h)*0.55 && dd<bd){ bd=dd; L=l; } } if(L){ L.items.push(b); L.cy=(L.cy*(L.items.length-1)+b.cy)/L.items.length; } else lines.push({cy:b.cy,h:b.h,items:[b]}); }
+  lines.sort((a,b)=>a.cy-b.cy);
+  return lines.map(l=>l.items.sort((a,b)=>a.x0-b.x0).map(x=>x.t).join(" ")).join("\n");
+}
 async function startScan(file){
   if(!file) return;
   if(S.pinHash && unlocked!==S.pinHash){ pendingScan=file; return; }
@@ -1690,6 +1761,13 @@ async function startScan(file){
   try{
     const im=await loadImage(file); if(my!==scanSeq) return;
     sheet.scan.thumb=shrink(im,480).toDataURL("image/jpeg",0.7); drawSheet();
+    let pg=null;
+    if(!ppBad){ try{
+      const txt=await ppText(im,(kind,p)=>{ if(my!==scanSeq) return; if(kind==="load") scanShow(first?"Getting the reader ready (first time only)…":"Reading the receipt…",0.04+0.3*p); else scanShow("Reading the receipt…",0.35+0.65*p); });
+      if(my!==scanSeq) return; try{ localStorage.setItem("mm.ocrReady","1"); }catch(x){}
+      pg=parseReceipt(txt,S.categories); }catch(x){ console.warn("PaddleOCR",x); pg=null; } }
+    let got=null;
+    if(pg && pg.total && pg.sure){ got=pg; } else {
     const big=prepPhoto(im);
     scanLog=m=>{ if(my!==scanSeq) return; const p=+m.progress||0;
       if(m.status==="recognizing text") scanShow("Reading the receipt…",0.35+0.65*p);
@@ -1698,7 +1776,7 @@ async function startScan(file){
     const w=await getOcr(); if(my!==scanSeq) return;
     try{ localStorage.setItem("mm.ocrReady","1"); }catch(x){}
     const r=await w.recognize(big); if(my!==scanSeq) return;
-    let got=parseReceipt(r.data.text,S.categories);
+    got=parseReceipt(r.data.text,S.categories);
     const sumOk=got.total && got.items.length>1 && Math.abs(got.items.reduce((s,x)=>s+x.amount,0)-got.total)<1;
     if(!got.date || !got.total || !got.sure || (got.items.length>1 && !sumOk)){ /* something is missing: read it again with the stronger clean-up and keep the better reading */
       scanLog=m=>{ if(my!==scanSeq) return; if(m.status==="recognizing text") scanShow("Reading it again more carefully…",0.5+0.5*(+m.progress||0)); };
@@ -1709,6 +1787,7 @@ async function startScan(file){
       if(!best.sure && other.sure){ best.total=other.total; best.sure=true; }
       ["date","time","total","shop","cat","pay"].forEach(k=>{ if(!best[k] && other[k]) best[k]=other[k]; }); if(!best.items.length) best.items=other.items;
       got=best; }
+    if(pg && pg.lines && receiptScore(pg,85)>receiptScore(got,r.data.confidence)) got=pg; }
     const thumb=sheet.scan.thumb; sheet.scan=null;
     if(!got.lines || (!got.total && !got.items.length && !got.shop)){ drawSheet(); toast("Couldn't read this photo. Try again in good light, with the receipt flat."); return; }
     const e=sheet.e; e.type="Spent";
@@ -1769,14 +1848,20 @@ function parseStatementLines(lines){
   const rows=[]; let opening=null, closing=null, cur=null;
   const isHeaderAgain=ln=>ln.cells.filter(c=>STMT_ROLE.some(([r,re])=>re.test(c.t.trim()))).length>=2;
   const start=hi>=0?hi+1:0;
+  /* opening and closing balance can be printed above the table, like "Opening Balance : 40,277.10" */
+  lines.forEach(ln=>{ const text=ln.cells.map(c=>c.t).join(" "), mm=text.match(/(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+\.\d{2})\s*(cr|dr)?\s*$/i); if(!mm) return; const v=parseFloat(mm[1].replace(/,/g,""))*(/dr/i.test(mm[2]||"")?-1:1);
+    if(opening==null && /\b(opening|brought\s*forward|b\/f|previous)\s*balance\b/i.test(text)) opening=v;
+    if(closing==null && /\b(closing|ending|carried\s*forward|c\/f|available)\s*balance\b/i.test(text)) closing=v; });
+  const FOOT=/electronically\s+generated|does\s+not\s+require\s+(a\s+)?signature|computer\s+generated|\bpage\s*\d+\s*(of|\/)\s*\d+|^\W*page\s*\d+\W*$|printed\s+(on|at)\b|generated\s+on\b/i;
   for(let i=start;i<lines.length;i++){ const ln=lines[i]; if(isHeaderAgain(ln)) continue;
     const text=ln.cells.map(c=>c.t).join(" ");
+    if(FOOT.test(text)){ cur=null; continue; }   /* page footers like "... 9 17 Dec 2026, 02:50" are not entries */
     let date=""; for(const c of ln.cells){ const d=stmtDate(c.t); if(d){ date=d; break; } }
     const money=[], words=[];
     ln.cells.forEach(c=>{ const m=stmtMoney(c.t); if(m && !(stmtDate(c.t))) money.push(Object.assign({cell:c,col:colOf(c)},m)); else if(!stmtDate(c.t)) words.push(c.t); });
     const desc=words.join(" ").replace(/\s+/g," ").trim();
-    if(/\b(opening|brought\s*forward|b\/f|previous)\s*balance\b|^balance\s*b\/?f\b|\bb\/f\b/i.test(text)){ if(money.length) opening=money[money.length-1].v*(money[money.length-1].sign||1); continue; }
-    if(/\b(closing|ending|carried\s*forward|c\/f)\s*balance\b|\btotal(s)?\b/i.test(text)){ if(/closing|ending|c\/f|carried/i.test(text) && money.length) closing=money[money.length-1].v; continue; }
+    if(/\b(opening|brought\s*forward|b\/f|previous)\s*balance\b|^balance\s*b\/?f\b|\bb\/f\b/i.test(text)){ if(money.length && opening==null) opening=money[money.length-1].v*(money[money.length-1].sign||1); continue; }
+    if(/\b(closing|ending|carried\s*forward|c\/f)\s*balance\b|\btotal(s)?\b/i.test(text)){ if(/closing|ending|c\/f|carried/i.test(text) && money.length && closing==null) closing=money[money.length-1].v; continue; }
     if(date && money.length){ cur={date, desc, money, raw:text}; rows.push(cur); continue; }
     if(!date && money.length && cur && !cur.money.length){ cur.money=money; if(desc) cur.desc=(cur.desc+" "+desc).trim(); continue; }
     if(date && !money.length){ cur={date, desc, money:[], raw:text}; rows.push(cur); continue; }
@@ -1806,8 +1891,10 @@ function parseStatementLines(lines){
     if(bal!=null) prevBal=bal;
     if(amt!=null && amt>0) out.push({date:r.date, desc:r.desc||"(no description)", amount:amt, dir, balance:bal});
   });
-  if(closing==null && out.length && out[out.length-1].balance!=null) closing=out[out.length-1].balance;
-  return {rows:out, opening, closing, header:!!head};
+  /* when nearly every entry has a balance, a line without one is not an entry */
+  const withBal=out.filter(r=>r.balance!=null).length; const rowsOk=withBal>=out.length*0.7?out.filter(r=>r.balance!=null):out;
+  if(closing==null && rowsOk.length && rowsOk[rowsOk.length-1].balance!=null) closing=rowsOk[rowsOk.length-1].balance;
+  return {rows:rowsOk, opening, closing, header:!!head};
 }
 /* PDF text items -> lines of cells */
 function stmtLinesFromItems(items){ /* items: {str,x,y,w,h} in page units, y up; grouped per page by the caller */
@@ -1895,11 +1982,22 @@ function stEff(e,acct){ const a=+e.amount||0; if(e.before) return null;
   if(e.from===acct) return -a; if(e.to===acct) return a; return null; }
 const stDays=(a,b)=>Math.abs(Date.parse(a)-Date.parse(b))/864e5;
 function stKey(r){ const w=norm(r.desc).split(" ").filter(x=>x && !/\d/.test(x) && !["ref","refno","trx","txn","id","no","stan","rrn","on","at","dt","date"].includes(x)); return w.length?r.dir+"|"+w.join(" "):""; }
-function stName(d){ let s=String(d||""); const m=s.match(/\b(?:to|from|frm|by)\s+(.+)$/i); if(m) s=m[1];
+/* make a bank line readable: drop reference numbers, IBANs and the account owner's own details */
+function stClean(d,dir){ let s=String(d||"").replace(/\b[A-Z]{2}\d{2}[A-Z0-9]{10,}\b/g," ").replace(/\b\d*[A-Z]{2}\d{2}[A-Z]{4}\d{6,}\b/g," ").replace(/\b\d{8,}\b/g," ");
+  const o=s.match(/originator\s*:\s*[-\s]*([A-Za-z][A-Za-z .']*[A-Za-z])/i); s=s.replace(/originator\s*:.*$/i,"");
+  if(o && dir==="in") s+=" - from "+o[1].trim();
+  return s.replace(/(\s*-\s*){2,}/g," - ").replace(/^[\s-]+|[\s-:]+$/g,"").replace(/\s+/g," ").trim()||String(d||"").slice(0,80); }
+function stName(d,dir){ const raw=String(d||"").replace(/\b[A-Z]{2}\d{2}[A-Z0-9]{10,}\b/g," ").replace(/\b\d*[A-Z]{2}\d{2}[A-Z]{4}\d{6,}\b/g," ").replace(/\b\d{6,}\b/g," ").replace(/\s+/g," ");
+  const o=raw.match(/originator\s*:\s*[-\s]*([A-Za-z][A-Za-z .']*[A-Za-z])/i);
+  if(dir==="in" && o) return o[1].split(/\s+/).map(w=>w.length>3?w[0].toUpperCase()+w.slice(1).toLowerCase():w).join(" ").slice(0,40);
+  const segs=raw.replace(/originator\s*:.*$/i,"").split(/\s+-\s+/).map(x=>x.trim()).filter(Boolean);
+  if(segs.length>1){ const g=segs.slice(1).find(x=>/^[A-Za-z][A-Za-z .'&]{2,}$/.test(x) && !/\b(bank|limited|limite|ltd|microfinanc|easypaisa|nayapay|jazzcash|zindigi|konnect|wmblpkka|bkippkka|mcb|hbl|ubl|beneficiary|raast)\b/i.test(x));
+    if(g) return g.split(/\s+/).map(w=>w.length>3&&w===w.toUpperCase()?w[0]+w.slice(1).toLowerCase():w).join(" ").slice(0,40); }
+  let s=raw; const m=s.match(/\b(?:to|from|frm|by)\s+(.+)$/i); if(m) s=m[1];
   s=s.split(/\s+/).filter(w=>!/\d/.test(w)).join(" ").replace(/\s+\S+\s+bank\b.*$/i,"").replace(/\s+\S*bank\b.*$/i,"");
   s=s.replace(/\b(ibft|raast|p2p|ift|trf|transfer|funds?|inward|outward|remittance|mobile|banking|online|credit|debit|ref|no|txn|trx|id|stan|rrn|a\/c|acc|account|iban|via|pk\w*)\b/ig," ").replace(/[^A-Za-z&.' ]+/g," ").replace(/\s+/g," ").trim();
   return s.split(" ").filter(Boolean).slice(0,4).map(w=>w===w.toUpperCase()&&w.length>3?w[0]+w.slice(1).toLowerCase():w).join(" ").slice(0,40); }
-function stIsFee(d){ return /\b(fed|excise|wht|withholding)\b/i.test(d) || /\bcharges?\b/i.test(d) || (/\bfees?\b/i.test(d) && /\b(bank|card|atm|sms|ibft|raast|transfer|annual|service|account|cheque|chq|txn|transaction)\b/i.test(d)); }
+function stIsFee(d){ return /\b(fed|excise|wht|wh-tax|withholding|236y|advance\s+tax|tax)\b|coll\s*agnt/i.test(d) || (/\bfee\b/i.test(d) && /\b(atm|cw|switch|ibft|sending|sms|card|annual|service|raast)\b/i.test(d)) || /\bcharges?\b/i.test(d) || (/\bfees?\b/i.test(d) && /\b(bank|card|atm|sms|ibft|raast|transfer|annual|service|account|cheque|chq|txn|transaction)\b/i.test(d)); }
 function stValid(a,acct){ if(!a||!a.k) return false; if((a.k==="moveTo"||a.k==="moveFrom") && (!acctNames().includes(a.to)||a.to===acct)) return false; if(a.k==="spent" && !S.categories.includes(a.cat)) return false; return true; }
 function stGuess(r,acct){
   const d=r.desc, mem=(S.stmtMem||{})[stKey(r)];
@@ -1907,8 +2005,6 @@ function stGuess(r,acct){
   const others=acctNames().filter(n=>n!==acct);
   if(r.dir==="out" && stIsFee(d)) return {ans:{k:"spent",cat:bankFeesCat(),bill:"-"}};
   if(r.dir==="out" && /\b(atm|cash\s*w(ithdrawa)?l|cash\s*out)\b/i.test(d)){ const c=others.find(n=>/^(cash|wallet)$/i.test(n)); if(c) return {ans:{k:"moveTo",to:c}}; }
-  const named=others.find(n=>n.length>=4 && !/^(bank|cash|wallet|savings?|other|account|main)$/i.test(n) && new RegExp("\\b"+escRe(n)+"\\b","i").test(d));
-  if(named) return {ans:{k:r.dir==="out"?"moveTo":"moveFrom",to:named}};
   if(r.dir==="out"){
     const n=norm(d), flat=n.replace(/ /g,"");
     const b=S.bills.find(b=>[norm(b.word),norm(b.name)].filter(x=>x.length>=4).some(k=>(" "+n+" ").includes(" "+k+" ")||flat.includes(k.replace(/ /g,""))));
@@ -1918,7 +2014,7 @@ function stGuess(r,acct){
 }
 function stReview(st,res){
   const acct=st.acct, start=S.startDate||"";
-  const rows=res.rows.map((r,i)=>({i, date:r.date, desc:String(r.desc).replace(/\s+(dr|cr)\.?$/i,""), amount:r.amount, dir:r.dir, dirAsk:r.dir==="?", status:"ask", ans:null}));
+  const rows=res.rows.map((r,i)=>({i, date:r.date, raw:String(r.desc), desc:stClean(String(r.desc).replace(/\s+(dr|cr)\.?$/i,""),r.dir), amount:r.amount, dir:r.dir, dirAsk:r.dir==="?", status:"ask", ans:null}));
   rows.forEach(r=>{ if(start && r.date<start) r.status="before"; });
   const ex=E.map(e=>({e,v:stEff(e,acct)})).filter(x=>x.v!=null), used=new Set();
   rows.filter(r=>r.status==="ask").forEach(r=>{ let best=-1, bd=99;
@@ -1994,8 +2090,8 @@ function stClick(t){
   if(a==="dir"){ r.dir=v; r.ans=null; }
   else if(a==="k"){ const old=r.ans||{}; r.tag=""; r.ans={k:v};
     if(v==="spent") r.ans.cat=old.k==="spent"?old.cat:"";
-    if(ST_PEOPLE.includes(v)) r.ans.who=ST_PEOPLE.includes(old.k)?old.who:stName(r.desc);
-    if(ST_GOT.includes(v)) r.ans.name=ST_GOT.includes(old.k)?old.name:stName(r.desc);
+    if(ST_PEOPLE.includes(v)) r.ans.who=ST_PEOPLE.includes(old.k)?old.who:stName(r.raw||r.desc,r.dir);
+    if(ST_GOT.includes(v)) r.ans.name=ST_GOT.includes(old.k)?old.name:stName(r.raw||r.desc,r.dir);
     if(v==="moveTo"||v==="moveFrom"){ const o=acctNames().filter(n=>n!==st.acct); r.ans.to=o.length===1?o[0]:""; } }
   else if(a==="cat" && r.ans){ r.ans.cat=v; r.ans.bill=""; r.tag=""; }
   else if(a==="more"){ r.more=!r.more; }
@@ -2047,9 +2143,12 @@ function toast(t){ const h=document.getElementById("toastHost"); h.innerHTML=`<d
 
 /* ---------- events ---------- */
 document.addEventListener("click", ev=>{
-  const t=ev.target.closest("[data-st],#scanBtn,#scanCancel,#addCat,[data-delacc],[data-gplace],[data-gmain],#addAcc,[data-lockafter],#usePin,#useFace,#lockArea,[data-goal],#goalsDone,#newGoal,[data-editgoal],[data-addgoal],[data-gpick],#gsClose,#gsBg,#gsSave,#gsDel,[data-setlimit],#lsClose,#lsBg,#lsSave,#lsDel,[data-warn],#searchBtn,#srClose,#srBg,[data-person],[data-mjump],[data-pass],#eyeBtn,[data-card],#faceBtn,#faceOn,#faceOff,[data-src],[data-rname],[data-checklater],[data-voice],[data-vlang],[data-vdel],[data-vedit],#vMic,#vPaste,#vRead,#vSave,#vClose,#vBg,[data-snap],[data-act],[data-who],[data-payback],[data-setup],[data-opencat],[data-bill],[data-tab],[data-add],[data-pay],[data-edit],[data-mon],[data-k],[data-cat],[data-from],[data-to],[data-delbill],[data-delcat],#closeSheet,#saveBtn,#delBtn,#addBill,#dlx,#dlb,#sheetBg");
+  const t=ev.target.closest("#dateBtn,[data-calmon],[data-day],[data-st],#scanBtn,#scanCancel,#addCat,[data-delacc],[data-gplace],[data-gmain],#addAcc,[data-lockafter],#usePin,#useFace,#lockArea,[data-goal],#goalsDone,#newGoal,[data-editgoal],[data-addgoal],[data-gpick],#gsClose,#gsBg,#gsSave,#gsDel,[data-setlimit],#lsClose,#lsBg,#lsSave,#lsDel,[data-warn],#searchBtn,#srClose,#srBg,[data-person],[data-mjump],[data-pass],#eyeBtn,[data-card],#faceBtn,#faceOn,#faceOff,[data-src],[data-rname],[data-checklater],[data-voice],[data-vlang],[data-vdel],[data-vedit],#vMic,#vPaste,#vRead,#vSave,#vClose,#vBg,[data-snap],[data-act],[data-who],[data-payback],[data-setup],[data-opencat],[data-bill],[data-tab],[data-add],[data-pay],[data-edit],[data-mon],[data-k],[data-cat],[data-from],[data-to],[data-delbill],[data-delcat],#closeSheet,#saveBtn,#delBtn,#addBill,#dlx,#dlb,#sheetBg");
   if(!t) return;
   if(t.dataset.st){ stClick(t); return; }
+  if(t.id==="dateBtn"){ readSheetInputs(); if(sheet.cal) sheet.cal=null; else { const [Y,M]=String(sheet.e.date||todayStr()).split("-").map(Number); sheet.cal={y:Y,m:M-1}; } drawSheet(); return; }
+  if(t.dataset.calmon){ readSheetInputs(); const c=sheet.cal; c.m+=+t.dataset.calmon; if(c.m<0){ c.m=11; c.y--; } if(c.m>11){ c.m=0; c.y++; } const n=new Date(); if(c.y>n.getFullYear()||(c.y===n.getFullYear()&&c.m>n.getMonth())){ c.y=n.getFullYear(); c.m=n.getMonth(); } drawSheet(); return; }
+  if(t.dataset.day){ readSheetInputs(); if(t.dataset.day<=todayStr()){ sheet.e.date=t.dataset.day; sheet.cal=null; } drawSheet(); return; }
   if(t.dataset.goal){ carGoal=t.dataset.goal; goalsOpen=false; tab="car"; try{localStorage.setItem("mm.tab",tab);}catch(e){} window.scrollTo(0,0); render(); return; }
   if(t.id==="goalsDone"){ goalsOpen=false; render(); return; }
   if(t.id==="newGoal"){ openGoalSheet(""); return; }
