@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Kifaya">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" href="icon-180.png">
 <style>body{margin:0}</style>
-<script>window.__PHONE__=true; window.__BUILD__="1.37 (17 Dec 2026)";
+<script>window.__PHONE__=true; window.__BUILD__="1.38 (17 Dec 2026)";
 (function(){
  var KEY="mm.store", store={}, L=[];
  try{ store=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){ store={}; }
@@ -1447,7 +1447,7 @@ function drawSheet(){
     <div class="field"><label for="note">${t==="Received"?(e.src==="Project"?"Which project / client":e.src==="Family"?"Who in the family":e.src==="Person"?"Who":"From who / what"):"Note (optional)"}</label><input id="note" autocomplete="off" placeholder="${t==="Received"?"Mark, logo project":t==="Spent"?"electricity":t==="People"?"what it was for":"atm"}" value="${esc(e.note)}">${t==="Received" && recentSources().length?`<div class="chips" style="margin-top:6px">${recentSources().map(x=>`<button type="button" class="chip" data-rname="${esc(x.name)}" data-rsrc="${esc(x.src)}" aria-pressed="${String(e.note||"").toLowerCase()===x.name.toLowerCase()}">${esc(x.name)}</button>`).join("")}</div>`:""}</div>
     ${t==="Spent" && feeRule().on && (e.cats||[]).some(feeCat) && !sheet.editing && !e.nofee?`<div class="field"><label for="fee">Bank fee (saved as its own entry)</label><input id="fee" class="num" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(e.feeTxt!=null?e.feeTxt:(cardFee(parseAmount(e.amount))||""))}"><p class="small muted" style="margin-top:4px">Worked out as ${esc(feeText())}. If your bank charged something else, change it. Clear it if there was no fee.</p></div>`:""}
     ${t==="Spent"||t==="Received"?`<button type="button" class="chip passchip" data-pass="1" aria-pressed="${!!e.pass}">${e.pass?"✓ ":""}Not my money (just passing through)</button>${e.pass?`<p class="note" style="margin-top:-6px">Changes your ${esc(wallet(e.from||({Spent:S.defaults.spent,Received:S.defaults.received}[t])))} balance, but isn't counted as your income or spending.</p>`:""}`:""}
-    <div class="field"><label for="date">Date</label><input type="date" id="date" value="${esc(e.date)}"></div>
+    <div class="field"><label for="date">Date</label><input type="date" id="date" max="${todayStr()}" value="${esc(e.date)}"></div>
     <button class="primary" id="saveBtn">${sheet.editing?"Save changes":"Save"}</button>
     ${sheet.editing?`<button class="ghost danger" id="delBtn">Delete</button>`:""}
   </div></div>`;
@@ -1462,12 +1462,13 @@ async function saveSheet(){
   readSheetInputs(); const e=sheet.e, t=e.type, err=document.getElementById("amtErr");
   const amt=parseAmount(e.amount);
   if(!isFinite(amt) || amt===0 || (t!=="Car" && amt<0)){ err.textContent="Type the amount, like 500 or 2k"; return; }
+  if((e.date||"")>todayStr()){ err.textContent="The date can't be after today"; return; }
   const from = e.from || ({Spent:S.defaults.spent,Received:S.defaults.received,Car:S.defaults.saveFrom,People:S.defaults.spent}[t]||"");
   if(t==="People"){ const who=String(e.who||"").trim(); if(!who){ err.textContent="Type the person's name"; return; }
     const [lab,typ,sg]=ACTS[e.act||"lend"];
     const pdoc={type:typ, amount:sg*amt, who, date:e.date||todayStr(), cat:"", bill:"", from:"", to:"", note:String(e.note||"").trim(), before:false, created: sheet.editing?(e.created||Date.now()):Date.now()};
     const btn=document.getElementById("saveBtn"); btn.disabled=true; btn.textContent="Saving…";
-    try{ if(sheet.editing) await entriesCol.doc(sheet.id).set(pdoc); else await entriesCol.doc().set(pdoc); sheet=null; drawSheet(); toast({lend:"Saved: lent "+rs(amt)+" to "+who, borrow:"Saved: borrowed "+rs(amt)+" from "+who, theyPaid:"Saved: "+who+" paid back "+rs(amt), iPaid:"Saved: you paid back "+rs(amt)+" to "+who}[e.act||"lend"]); }
+    try{ if(sheet.editing) await entriesCol.doc(sheet.id).set(pdoc); else await entriesCol.doc().set(pdoc); const again=!sheet.editing; sheet=null; drawSheet(); if(again) openSheet("People"); toast({lend:"Saved: lent "+rs(amt)+" to "+who, borrow:"Saved: borrowed "+rs(amt)+" from "+who, theyPaid:"Saved: "+who+" paid back "+rs(amt), iPaid:"Saved: you paid back "+rs(amt)+" to "+who}[e.act||"lend"]); }
     catch(x){ btn.disabled=false; btn.textContent="Save"; err.textContent=writeError(x); }
     return; }
   if(t==="Spent" && !sheet.editing && sheet.fromScan && sheet.fromScan.dup && !sheet.dupOk){ sheet.dupOk=true; err.textContent="This looks already added. Tap Save again to add it anyway."; return; }
@@ -1484,7 +1485,8 @@ async function saveSheet(){
     if(sheet.editing) await entriesCol.doc(sheet.id).set(doc); else await entriesCol.doc().set(doc);
     if(fee>0) await entriesCol.doc().set({type:"Spent", amount:Math.round(fee*100)/100, date:doc.date, cat:bankFeesCat(), bill:"-", src:"", from, to:"", note:"Fee for "+(doc.bill&&doc.bill!=="-"?doc.bill:(doc.note||cl.join(" + "))), before:false, created:doc.created+1});
     const msg=(sheet.editing?"Changed: ":"Saved: ")+(t==="Car"?"saved for "+goalWord({goal:e.goal}).toLowerCase():t.toLowerCase())+" "+rs(amt)+(fee>0?" + fee "+rs(fee):"");
-    const back=sheet.back; sheet=null; drawSheet(); toast(msg); if(back && back.items.length){ voice=back; drawVoice(); }
+    const back=sheet.back, again=!sheet.editing && !(back && back.items.length), goal=e.goal; sheet=null; drawSheet(); toast(msg); if(back && back.items.length){ voice=back; drawVoice(); }
+    else if(again){ openSheet(t); if(t==="Car" && goal){ sheet.e.goal=goal; drawSheet(); } }
   }catch(x){ btn.disabled=false; btn.textContent="Save"; err.textContent=writeError(x); }
 }
 async function deleteEntry(){
@@ -1619,7 +1621,7 @@ function parseReceipt(text, cats){
   // date: day first, the way receipts in Pakistan write it
   const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
   let date=""; const pad=n=>String(n).padStart(2,"0");
-  const ok=(y,m,d)=>{ if(y<100) y+=2000; if(m<1||m>12||d<1||d>31||y<2000||y>2100) return ""; const t=new Date(y,m-1,d); if(t.getMonth()!==m-1) return ""; if(t.getTime()>Date.now()+2*864e5) return ""; return y+"-"+pad(m)+"-"+pad(d); };
+  const ok=(y,m,d)=>{ if(y<100) y+=2000; if(m<1||m>12||d<1||d>31||y<2000||y>2100) return ""; const t=new Date(y,m-1,d); if(t.getMonth()!==m-1) return ""; if(y+"-"+pad(m)+"-"+pad(d)>todayStr()) return ""; return y+"-"+pad(m)+"-"+pad(d); };
   const byWord=raw.filter(l=>/\b(date|dated|dt|bill\s*date|invoice\s*date)\b/i.test(l)).concat(raw);
   for(const l of byWord){ let m;
     if((m=l.match(/\b(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})\b/))) date=ok(+m[1],+m[2],+m[3]);
@@ -1937,8 +1939,8 @@ function stCard(r){
   let h=`<div class="q"><div class="top"><span class="amt ${inn?"in":""}">${out?"− ":inn?"+ ":""}Rs ${stFmt(r.amount)}</span><span class="small muted">${esc(shortDate(r.date))}</span></div><div class="d">${esc(r.desc)}</div>`;
   if(r.dirAsk) h+=`<div class="ask">Money out or money in?</div><div class="chips">${stChip("dir",r.i,"out","Money out",out)}${stChip("dir",r.i,"in","Money in",inn)}</div>`;
   if(out||inn){ h+=`<div class="ask">${out?"What was this?":"Who is this from?"}</div><div class="chips">${(out?ST_OUT:ST_IN).map(([v,l])=>stChip("k",r.i,v,l,k===v)).join("")}</div>`;
-    if(k==="spent"){ const all=catOrder(), top=r.more?all:all.slice(0,4); if(a.cat && !top.includes(a.cat)) top.push(a.cat);
-      h+=`<div class="ask">Category</div><div class="chips">${top.map(c=>stChip("cat",r.i,c,c,a.cat===c)).join("")}${r.more?"":stChip("more",r.i,"1","More…",false)}</div>`; }
+    if(k==="spent"){ const all=catOrder(), top=r.more?all:all.slice(0,3); if(a.cat && !top.includes(a.cat)) top.push(a.cat);
+      h+=`<div class="ask">Category</div><div class="chips">${top.map(c=>stChip("cat",r.i,c,c,a.cat===c)).join("")}</div>${all.length>3?`<button type="button" class="linkbtn" data-st="more" data-r="${r.i}" style="margin-top:6px">${r.more?"See less":"See more ("+all.length+")"}</button>`:""}`; }
     if(ST_PEOPLE.includes(k)){ const ps=people().slice(0,6);
       h+=`<div class="ask">Who</div><input data-stin="who" data-r="${r.i}" autocomplete="off" placeholder="Name, like Ali" value="${esc(a.who||"")}">${ps.length?`<div class="chips" style="margin-top:8px">${ps.map(p=>stChip("who",r.i,p.name,p.name,String(a.who||"").toLowerCase()===p.name.toLowerCase())).join("")}</div>`:""}`; }
     if(ST_GOT.includes(k)) h+=`<div class="ask">${k==="Project"?"Which project / client":k==="Family"?"Who in the family":"Who"}</div><input data-stin="name" data-r="${r.i}" autocomplete="off" value="${esc(a.name||"")}">`;
@@ -1996,7 +1998,7 @@ function stClick(t){
     if(ST_GOT.includes(v)) r.ans.name=ST_GOT.includes(old.k)?old.name:stName(r.desc);
     if(v==="moveTo"||v==="moveFrom"){ const o=acctNames().filter(n=>n!==st.acct); r.ans.to=o.length===1?o[0]:""; } }
   else if(a==="cat" && r.ans){ r.ans.cat=v; r.ans.bill=""; r.tag=""; }
-  else if(a==="more"){ r.more=true; }
+  else if(a==="more"){ r.more=!r.more; }
   else if(a==="who" && r.ans){ r.ans.who=v; }
   else if(a==="to" && r.ans){ r.ans.to=v; r.tag=""; }
   drawSheet();
