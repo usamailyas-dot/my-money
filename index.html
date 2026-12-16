@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Kifaya">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" href="icon-180.png">
 <style>body{margin:0}</style>
-<script>window.__PHONE__=true; window.__BUILD__="1.34 (27 Nov 2026)";
+<script>window.__PHONE__=true; window.__BUILD__="1.35 (17 Dec 2026)";
 (function(){
  var KEY="mm.store", store={}, L=[];
  try{ store=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){ store={}; }
@@ -424,6 +424,21 @@ body{overflow-x:clip} /* clip, not hidden, so sticky bars keep working */
 body:has(.updbar) .toast{bottom:calc(146px + env(safe-area-inset-bottom,0px))}
 .updbar .later{opacity:.7;font-weight:500}
 .updbar button{background:none;border:0;color:inherit;font:600 15px var(--font);height:40px;padding:0 14px;border-radius:10px;cursor:pointer}
+.scanbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:52px;margin:2px 0 4px;border:0;border-radius:14px;background:var(--surface);color:var(--car);font:600 16px var(--font);cursor:pointer}
+.scanbtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.scanview{display:flex;flex-direction:column;align-items:center;gap:16px;padding:14px 0 36px;text-align:center}
+.scanview img{max-width:220px;max-height:300px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.scanbar{width:220px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.scanbar i{display:block;height:100%;background:var(--car);transition:width .3s}
+.scanfill{display:flex;gap:12px;align-items:center;background:var(--surface);border-radius:14px;padding:10px 12px;margin:2px 0 6px;font:500 14px/1.35 var(--font)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 4px}.two .scanbtn{font-size:15px;margin:0}
+.q{background:var(--surface);border-radius:16px;padding:14px;margin:0 0 10px}.q .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.q .amt{font:700 18px var(--font);color:var(--ink)}.q .amt.in{color:var(--money)}.q .d{font:400 13px var(--font);color:var(--muted);margin:2px 0 8px;overflow-wrap:anywhere}
+.q .ask{font:600 15px var(--font);margin:10px 0 8px}.q .chip{background:var(--bg)}.q .chip[aria-pressed="true"]{background:var(--ink)}.q input{background:var(--bg)}
+.ok{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;border:0;cursor:pointer;color:var(--ink);background:var(--surface);border-radius:14px;padding:12px 14px;margin:0 0 8px;font:500 15px var(--font)}
+.ok>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ok .tag{font:500 13px var(--font);color:var(--car);flex:none;max-width:48%;text-align:right}
+.sum{background:var(--surface);border-radius:16px;padding:14px;margin:0 0 12px;font:500 15px/1.45 var(--font)}.sec{font:600 13px var(--font);color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:14px 2px 8px}
+.panel.still{animation:none}.secbtn{display:block;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.scanfill img{width:44px;height:56px;object-fit:cover;border-radius:8px;flex:none}
 .lockw{min-height:calc(100vh - 120px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:0 30px;text-align:center;cursor:default}
 .lockw .lk{width:76px;height:76px;color:var(--car)}
 .lockw .lt{font-size:28px;font-weight:700;letter-spacing:-.02em}
@@ -456,6 +471,8 @@ body:has(.updbar) .toast{bottom:calc(146px + env(safe-area-inset-bottom,0px))}
 </div>
 <nav class="tabs" aria-label="Sections"><div class="in" id="tabs"></div></nav>
 <div id="sheetHost"></div>
+<input type="file" id="scanFile" accept="image/*" hidden>
+<input type="file" id="stFile" accept=".pdf,.csv,.xlsx,.xls,application/pdf,text/csv,image/*" multiple hidden>
 <div id="toastHost"></div>
 
 <script>
@@ -530,9 +547,11 @@ function lockNow(){
 function autoFaceAsk(){ if(autoFace || document.visibilityState!=="visible" || !faceId() || !canFace()) return;
   if(!S.pinHash || unlocked===S.pinHash || lockPin) return; autoFace=true; setTimeout(()=>{ if(unlocked!==S.pinHash && !lockPin && document.visibilityState==="visible") faceUnlock(true); },300); }
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden) autoFaceAsk(); });
-function afterUnlock(){ render(); if(voice) drawVoice(); else if(sheet) drawSheet(); }
+function afterUnlock(){ render(); if(voice) drawVoice(); else if(sheet) drawSheet(); if(pendingScan){ const f=pendingScan; pendingScan=null; startScan(f); } }
+let picking=0; /* the camera or photo picker is open: don't lock for it */
 document.addEventListener("visibilitychange",()=>{
   if(!S.pinHash || unlocked!==S.pinHash) return;
+  if(Date.now()-picking<180000) return;
   const a=lockAfter(); if(a==="close") return;
   if(document.hidden){ if(a==="0"){ lockNow(); return; } try{ sessionStorage.setItem("mm.away",String(Date.now())); }catch(e){} return; }
   let t=0; try{ t=+sessionStorage.getItem("mm.away")||0; sessionStorage.removeItem("mm.away"); }catch(e){}
@@ -1392,6 +1411,16 @@ function drawSheet(){
   setTimeout(backupBar,0);
   const host=document.getElementById("sheetHost");
   if(!sheet){ host.innerHTML=""; return; }
+  if(sheet.stmt){ const old=host.querySelector(".panel"), top=old?old.scrollTop:0;
+    host.innerHTML=`<div class="sheet" id="sheetBg"><div class="panel${old&&old.closest(".sheet")?" still":""}" role="dialog" aria-modal="true" aria-label="Bank statement">${stHtml()}</div></div>`;
+    const pn=host.querySelector(".panel"); if(pn) pn.scrollTop=top; return; }
+  if(sheet.scan){ const sc=sheet.scan;
+    host.innerHTML=`<div class="sheet" id="sheetBg"><div class="panel" role="dialog" aria-modal="true" aria-label="Scan a receipt">
+    <div class="row"><h2>Scan a receipt</h2><button class="linkbtn" id="scanCancel">Cancel</button></div>
+    <div class="scanview">${sc.thumb?`<img src="${sc.thumb}" alt="Your receipt">`:""}<p style="font:600 17px var(--font);margin:0" id="scanMsg">${esc(sc.msg||"Reading the receipt…")}</p>
+    <div class="scanbar"><i id="scanPct" style="width:${Math.round((sc.pct||0)*100)}%"></i></div>
+    <p class="small muted" style="margin:0;max-width:280px">This happens on your phone. The photo is not sent anywhere${sc.first?". The first scan downloads the reader once (about 7 MB)":""}.</p></div></div></div>`;
+    return; }
   const e=sheet.e, t=e.type, names=acctNames();
   const pOut=t==="People" && (e.act==="lend"||e.act==="iPaid");
   const fromLabel={Spent:"Paid from",Received:"Received in",Moved:"From",Car:"From",People:pOut?"From my":"Into my"}[t];
@@ -1401,6 +1430,8 @@ function drawSheet(){
   host.innerHTML=`<div class="sheet" id="sheetBg"><div class="panel" role="dialog" aria-modal="true" aria-label="${sheet.editing?"Change entry":"Add entry"}">
     <div class="row"><h2>${sheet.editing?"Change entry":"Add"}</h2><button class="linkbtn" id="closeSheet">Close</button></div>
     <div class="seg" role="group" aria-label="What happened">${["Spent","Received","Moved","Car","People"].filter(k=>k!=="Car"||!goalOff()||t==="Car").map(k=>`<button type="button" data-k="${k}" aria-pressed="${k===t}">${k==="Car"?"Goal":k}</button>`).join("")}</div>
+    ${t==="Spent" && !sheet.editing && !sheet.fromScan?`<div class="two"><button type="button" class="scanbtn" id="scanBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Scan receipt</button><button type="button" class="scanbtn" data-st="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>Bank statement</button></div>`:""}
+    ${t==="Spent" && sheet.fromScan?`<div class="scanfill">${sheet.fromScan.thumb?`<img src="${sheet.fromScan.thumb}" alt="">`:""}<span>${sheet.fromScan.total?"Filled from your receipt.":"Couldn't find the total on this receipt."}<br><span class="muted">${sheet.fromScan.total?"Check it, then tap Save.":"Type the amount, check the rest, then tap Save."}</span></span></div>`:""}
     ${t==="People"?`<div class="field"><span class="flab">What happened</span><div class="chips">${Object.entries(ACTS).map(([k,v])=>`<button type="button" class="chip" data-act="${k}" aria-pressed="${e.act===k}">${v[0]}</button>`).join("")}</div></div>
     <div class="field"><label for="who">Who</label><input id="who" autocomplete="off" placeholder="Name, like Ali" value="${esc(e.who||"")}">${people().length?`<div class="chips" style="margin-top:6px">${people().map(x=>`<button type="button" class="chip" data-who="${esc(x.name)}" aria-pressed="${(e.who||"").toLowerCase()===x.name.toLowerCase()}">${esc(x.name)}</button>`).join("")}</div>`:""}</div>`:""}
     <div class="field"><label for="amt">Amount (Rs)</label><input id="amt" class="amount num" inputmode="decimal" autocomplete="off" placeholder="500" value="${esc(e.amount)}"><p class="err" id="amtErr"></p></div>
@@ -1542,6 +1573,410 @@ document.addEventListener("pointermove",ev=>{ if(holdT && holdXY && Math.hypot(e
 ["pointerup","pointercancel","scroll"].forEach(n=>document.addEventListener(n,()=>{ clearTimeout(holdT); holdT=null; },true));
 document.addEventListener("contextmenu",ev=>{ if(ev.target.closest(".item[data-edit]")) ev.preventDefault(); });
 document.addEventListener("click",ev=>{ if(holdFired){ holdFired=false; ev.preventDefault(); ev.stopImmediatePropagation(); } },true);
+/* ---------- receipt scanning: read on the phone with Tesseract (files in ocr/), fill the Spent form; the person checks it and taps Save ---------- */
+/* Receipt text -> {total, date, shop, items, pay, cat}. Plain JS, no dependencies. */
+function parseReceipt(text, cats){
+  const raw=String(text||"").replace(/\r/g,"").split("\n").map(s=>s.replace(/\s+/g," ").trim()).filter(s=>s.length>1);
+  const num=s=>{ const v=parseFloat(String(s).replace(/,/g,"")); return isFinite(v)?v:NaN; };
+  const NUMRE=/(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)/g;
+  const lastNum=l=>{ const m=l.replace(/(rs\.?|pkr|\/-)/ig," ").match(NUMRE); return m?num(m[m.length-1]):NaN; };
+  const isDateLine=l=>/\b\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}\b|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}[ \-]?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[ \-,]*\d{2,4}\b/i.test(l);
+  const SKIP=/(sub\s*-?\s*total|total\s*(items?|qty|quantity)|items?\s*:|\btax\b|\bgst\b|\bvat\b|\bfed\b|service\s*charge|discount|\bcash\b|\bchange\b|\bcard\b|tendered|balance|\btel\b|phone|mobile|ph[:#]|ntn|strn|invoice|bill\s*no|receipt\s*no|order\s*no|token|table|cashier|counter|\bpos\b|thank|visit|www\.|\.com|address|visa|master\s*card|\*{3,}|phase|block|sector|road|street|town|plaza|floor|lahore|karachi|islamabad|rawalpindi|pump|nozzle|rate\b|litre|liter|qty\b|price\b|amount\b$)/i;
+  const TOTALS=[/grand\s*total/i,/net\s*(total|amount|payable)/i,/(amount|total)\s*(due|payable)/i,/payable/i,/bill\s*amount/i,/total\s*amount/i,/\btotal\b/i,/\bamount\b/i];
+  let total=NaN, tRank=99;
+  raw.forEach((l,i)=>{ if(/sub\s*-?\s*total|total\s*(items?|qty|quantity|saving|discount)/i.test(l)) return;
+    TOTALS.forEach((re,r)=>{ if(r<tRank && re.test(l)){ let v=lastNum(l); if(!isFinite(v) && raw[i+1]) v=lastNum(raw[i+1]); if(isFinite(v) && v>0){ total=v; tRank=r; } } }); });
+  let sub=NaN; raw.forEach(l=>{ if(/sub\s*-?\s*total/i.test(l)){ const v=lastNum(l); if(isFinite(v)) sub=v; } });
+  // items: text, then a number at the end
+  const items=[]; raw.forEach(l=>{
+    if(SKIP.test(l) || TOTALS.some(re=>re.test(l)) || isDateLine(l)) return;
+    if(!/[a-z]{2,}/i.test(l)) return;
+    const v=lastNum(l); if(!isFinite(v) || v<=0) return;
+    const words=l.split(" "); while(words.length && /^(\d{1,3}x?|x\d{1,3})$/i.test(words[0])) words.shift(); const name=[];
+    for(const w of words){ if(/^[\d.,]+$/.test(w) || /^(rs\.?|pkr|x|@)$/i.test(w)) break; name.push(w); }
+    while(name.length && name[name.length-1].length<2) name.pop();
+    const n=name.join(" ").replace(/[:|]+$/,"").trim(); if(n.length<2) return;
+    items.push({name:n, amount:v}); });
+  const sum=Math.round(items.reduce((s,x)=>s+x.amount,0)*100)/100;
+  // when the total is only a little off from the sub total or the item sum (a misread digit), trust the two that agree
+  const near=(a,b)=>isFinite(a)&&isFinite(b)&&Math.abs(a-b)<0.01;
+  if(isFinite(total)){ const agree=near(sub,sum)?sub:NaN; if(isFinite(agree) && Math.abs(total-agree)<1 && !near(total,agree)) total=agree; }
+  else if(isFinite(sub)) total=sub; else if(items.length>1) total=sum;
+  // date: day first, the way receipts in Pakistan write it
+  const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+  let date=""; const pad=n=>String(n).padStart(2,"0");
+  const ok=(y,m,d)=>{ if(y<100) y+=2000; if(m<1||m>12||d<1||d>31||y<2000||y>2100) return ""; const t=new Date(y,m-1,d); if(t.getMonth()!==m-1) return ""; if(t.getTime()>Date.now()+2*864e5) return ""; return y+"-"+pad(m)+"-"+pad(d); };
+  for(const l of raw){ let m;
+    if((m=l.match(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/))) date=ok(+m[1],+m[2],+m[3]);
+    else if((m=l.match(/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})\b/))) date=ok(+m[3],+m[2],+m[1]);
+    else if((m=l.match(/\b(\d{1,2})[ \-]?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[ \-,]*(\d{2,4})\b/i))) date=ok(+m[3],MON[m[2].toLowerCase()],+m[1]);
+    else if((m=l.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[ \-.]*(\d{1,2}),?[ \-]*(\d{2,4})\b/i))) date=ok(+m[3],MON[m[1].toLowerCase()],+m[2]);
+    if(date) break; }
+  // shop: the first line with real words that isn't an address, phone or date
+  let shop=""; for(const l of raw.slice(0,5)){ if(isDateLine(l) || /\b(tel|phone|ph|ntn|strn|road|street|st\.|block|plot|lahore|karachi|islamabad|rawalpindi|address)\b|^\W|\d{5,}/i.test(l)) continue; if(/[a-z]{3,}/i.test(l)){ shop=l.replace(/[^\w&'.\- ]/g,"").trim(); break; } }
+  const low=raw.join(" ").toLowerCase();
+  const pay=/\b(visa|master\s*card|mastercard|debit|credit|card)\b/.test(low)?"card":/\bcash\b/.test(low)?"cash":"";
+  const RULES=[["Foodpanda",/foodpanda/],["Fuel & Transport",/\b(shell|pso|parco|attock|caltex|hascol|go petroleum|petrol|diesel|octane|litres?|liters?|fuel|careem|uber|indrive|bykea)\b/],
+    ["Bills",/\b(electricity|lesco|wapda|k-?electric|sui gas|sngpl|ssgc|ptcl|water bill)\b/],["Mobile & phone",/\b(jazz|zong|telenor|ufone|recharge|easyload)\b/],
+    ["Health",/\b(pharmacy|pharma|medical|clinic|hospital|laborator|lab|medicine|tablets?|syrup|dawakhana|chemist)\b/],
+    ["Eating Out",/\b(restaurant|cafe|café|kfc|mcdonald'?s|pizza|burger|hardee'?s|subway|dine|bbq|tikka|karahi|coffee|chai|biryani house|grill|kitchen|dhaba)\b/],
+    ["Personal care",/\b(salon|barber|parlou?r|cosmetics?|beauty)\b/],["Shopping",/\b(outfitters|khaadi|gul ahmed|sapphire|bata|shoes|clothing|garments|boutique|mall)\b/],
+    ["Food",/\b(mart|store|grocery|grocer|super ?market|supermarket|bakery|bakers|milk|bread|eggs|sugar|atta|flour|rice|ghee|oil|vegetables?|fruits?|imtiaz|al-?fatah|metro|carrefour|chase up|naheed|daraz mart)\b/]];
+  const have=new Map((cats||[]).map(c=>[c.toLowerCase(),c]));
+  let cat=""; for(const [c,re0] of RULES){ const re=new RegExp(re0.source.replace(/\)\\b$/,")"),"i"); if(re.test(low) && have.has(c.toLowerCase())){ cat=have.get(c.toLowerCase()); break; } }
+  return {total:isFinite(total)?Math.round(total*100)/100:null, sub:isFinite(sub)?sub:null, date, shop, items, pay, cat, lines:raw.length};
+}
+
+let ocrWorker=null, ocrLoading=null, scanSeq=0, pendingScan=null, scanLog=null;
+function loadScript(src){ return new Promise((ok,no)=>{ const x=document.createElement("script"); x.src=src; x.onload=ok; x.onerror=()=>no(new Error("load")); document.head.appendChild(x); }); }
+function getOcr(){
+  if(ocrWorker) return Promise.resolve(ocrWorker);
+  if(!ocrLoading) ocrLoading=(async()=>{
+    const base=new URL("ocr/",location.href).href;
+    if(!window.Tesseract) await loadScript(base+"tesseract.min.js");
+    let simd=false; try{ simd=WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11])); }catch(x){}
+    ocrWorker=await Tesseract.createWorker("eng",1,{workerPath:base+"worker.min.js",corePath:base+(simd?"tesseract-core-simd-lstm.js":"tesseract-core-lstm.js"),langPath:base.replace(/\/$/,""),gzip:true,workerBlobURL:false,logger:m=>{ if(scanLog) scanLog(m); }});
+    return ocrWorker; })().catch(x=>{ ocrLoading=null; throw x; });
+  return ocrLoading;
+}
+function scanShow(msg,pct){ if(!sheet||!sheet.scan) return; if(msg!=null) sheet.scan.msg=msg; if(pct!=null) sheet.scan.pct=pct;
+  const m=document.getElementById("scanMsg"), b=document.getElementById("scanPct"); if(m && msg!=null) m.textContent=msg; if(b && pct!=null) b.style.width=Math.round(pct*100)+"%"; }
+function loadImage(file){ return new Promise((ok,no)=>{ const u=URL.createObjectURL(file), im=new Image(); im.onload=()=>{ ok(im); setTimeout(()=>URL.revokeObjectURL(u),1000); }; im.onerror=()=>{ URL.revokeObjectURL(u); no(new Error("image")); }; im.src=u; }); }
+function shrink(im,max){ const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)); const c=document.createElement("canvas"); c.width=Math.round(im.naturalWidth*k); c.height=Math.round(im.naturalHeight*k); c.getContext("2d").drawImage(im,0,0,c.width,c.height); return c; }
+async function startScan(file){
+  if(!file) return;
+  if(S.pinHash && unlocked!==S.pinHash){ pendingScan=file; return; }
+  if(!sheet) openSheet("Spent");
+  readSheetInputs(); const my=++scanSeq;
+  let first=true; try{ first=localStorage.getItem("mm.ocrReady")!=="1"; }catch(x){}
+  sheet.scan={msg:"Opening the photo…",pct:0.03,thumb:"",first}; drawSheet();
+  try{
+    const im=await loadImage(file); if(my!==scanSeq) return;
+    sheet.scan.thumb=shrink(im,480).toDataURL("image/jpeg",0.7); drawSheet();
+    const big=shrink(im,2000);
+    scanLog=m=>{ if(my!==scanSeq) return; const p=+m.progress||0;
+      if(m.status==="recognizing text") scanShow("Reading the receipt…",0.35+0.65*p);
+      else scanShow(first?"Getting the reader ready…":"Reading the receipt…",Math.min(0.34,0.05+0.3*p)); };
+    scanShow(first?"Getting the reader ready…":"Reading the receipt…",0.06);
+    const w=await getOcr(); if(my!==scanSeq) return;
+    try{ localStorage.setItem("mm.ocrReady","1"); }catch(x){}
+    const r=await w.recognize(big); if(my!==scanSeq) return;
+    const got=parseReceipt(r.data.text,S.categories);
+    const thumb=sheet.scan.thumb; sheet.scan=null;
+    if(!got.lines || (!got.total && !got.items.length && !got.shop)){ drawSheet(); toast("Couldn't read this photo. Try again in good light, with the receipt flat."); return; }
+    const e=sheet.e; e.type="Spent";
+    if(got.total) e.amount=String(got.total);
+    if(got.cat) e.cats=[got.cat];
+    if(got.pay==="cash" && acctNames().some(n=>n.toLowerCase()==="cash")) e.from=acctNames().find(n=>n.toLowerCase()==="cash");
+    if(got.date) e.date=got.date;
+    const items=got.items.map(x=>x.name+" "+(Math.round(x.amount*100)/100)).join(", ");
+    e.note=[got.shop, items].filter(Boolean).join(": ").slice(0,400);
+    sheet.fromScan={thumb, total:!!got.total};
+    drawSheet();
+  }catch(x){ if(my!==scanSeq) return; if(sheet) sheet.scan=null; drawSheet(); toast(navigator.onLine===false?"The first scan needs internet once to get the reader. Try again when you're online.":"Couldn't read this photo. Try again, or type it in."); }
+  finally{ if(my===scanSeq) scanLog=null; }
+}
+document.addEventListener("change",ev=>{ if(ev.target && ev.target.id==="scanFile"){ const f=ev.target.files&&ev.target.files[0]; ev.target.value=""; picking=0; if(f) startScan(f); } });
+/* ---------- bank statement import: read the file on the phone, fill in the lines it is sure about, ask only about the rest. Nothing is added until Add is tapped. ---------- */
+/* Bank statement reader that works from the entries, not from one bank's layout.
+   Input: lines of cells [{t, x0, x1}] (PDF text, OCR words or spreadsheet columns).
+   Output: {rows:[{date, desc, amount, dir:"out"|"in"|"?", balance}], opening, closing}. */
+const STMT_MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+function stmtDate(s){
+  s=String(s||"").trim(); let m; const p=n=>String(n).padStart(2,"0");
+  const ok=(y,mo,d)=>{ y=+y; mo=+mo; d=+d; if(y<100) y+=2000; if(!(mo>=1&&mo<=12&&d>=1&&d<=31&&y>=2000&&y<=2100)) return ""; const t=new Date(y,mo-1,d); return t.getMonth()===mo-1? y+"-"+p(mo)+"-"+p(d):""; };
+  if((m=s.match(/\b(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})\b/))) return ok(m[1],m[2],m[3]);
+  if((m=s.match(/\b(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})\b/))) return ok(m[3],m[2],m[1]);
+  if((m=s.match(/\b(\d{1,2})[ \-.\/]?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[ \-.\/,]*(\d{2,4})\b/i))) return ok(m[3],STMT_MON[m[2].toLowerCase()],m[1]);
+  if((m=s.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[ \-.]*(\d{1,2}),?[ \-]*(\d{4})\b/i))) return ok(m[3],STMT_MON[m[1].toLowerCase()],m[2]);
+  return "";
+}
+function stmtMoney(t){ /* "1,234.50" "-2,000" "+5,500" "(300.00)" "5000 DR" -> {v, sign} or null */
+  const s=String(t).replace(/\s+/g," ").replace(/(rs\.?|pkr)/ig,"").trim();
+  const m=s.match(/^([+\-−]?)\(?\s*([+\-−]?)(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)\s*\)?\s*(dr|cr)?\.?$/i);
+  if(!m) return null;
+  const digits=m[3].replace(/,/g,""); if(!/[.,]/.test(m[3]) && digits.length>8) return null; /* long reference numbers */
+  let sign=0; if(m[1]==="-"||m[1]==="−"||m[2]==="-"||m[2]==="−"||/^\(/.test(s)||/dr/i.test(m[4]||"")) sign=-1; else if(m[1]==="+"||m[2]==="+"||/cr/i.test(m[4]||"")) sign=1;
+  return {v:parseFloat(digits), sign};
+}
+const STMT_ROLE=[["date",/^(txn\.?\s*|transaction\s*|value\s*|posting\s*|post\s*|book\s*)?date(\s*(&|and)\s*time)?$|^date\s*time$/i],
+  ["debit",/^(debit|debits|withdrawal|withdrawals|withdraw|money\s*out|paid\s*out|dr\.?|debit\s*amount|withdrawal\s*amount|out)$/i],
+  ["credit",/^(credit|credits|deposit|deposits|money\s*in|paid\s*in|cr\.?|credit\s*amount|deposit\s*amount|in)$/i],
+  ["balance",/^(balance|running\s*balance|available\s*balance|closing\s*balance|bal\.?)(\s*\(.*\))?$/i],
+  ["amount",/^(amount|transaction\s*amount|txn\s*amount|amount\s*\(.*\))$/i],
+  ["drcr",/^(dr\s*\/\s*cr|cr\s*\/\s*dr|type|debit\s*\/\s*credit)$/i],
+  ["desc",/^(description|narration|particulars|details|transaction\s*details|remarks|transaction\s*description|description\s*\/\s*narration)$/i]];
+function parseStatementLines(lines){
+  /* 1. header: the line where most cells are column names */
+  let head=null, hi=-1;
+  lines.forEach((ln,i)=>{ if(head) return; const roles={}; let n=0;
+    ln.cells.forEach(c=>{ for(const [r,re] of STMT_ROLE){ if(re.test(c.t.trim()) && !roles[r]){ roles[r]=c; n++; break; } } });
+    if(n>=2 && (roles.debit||roles.credit||roles.amount||roles.balance)){ head=roles; hi=i; } });
+  const center=c=>(c.x0+c.x1)/2;
+  const colOf=c=>{ if(!head) return null; let best=null, bd=1e9; for(const r of ["debit","credit","amount","balance"]){ const h=head[r]; if(!h) continue;
+      const d=Math.min(Math.abs(center(c)-center(h)),Math.abs(c.x1-h.x1),Math.abs(c.x0-h.x0)); if(d<bd){ bd=d; best=r; } }
+      const span=Math.max(40,(c.x1-c.x0)*1.5); return bd<=span?best:null; };
+  const rows=[]; let opening=null, closing=null, cur=null;
+  const isHeaderAgain=ln=>ln.cells.filter(c=>STMT_ROLE.some(([r,re])=>re.test(c.t.trim()))).length>=2;
+  const start=hi>=0?hi+1:0;
+  for(let i=start;i<lines.length;i++){ const ln=lines[i]; if(isHeaderAgain(ln)) continue;
+    const text=ln.cells.map(c=>c.t).join(" ");
+    let date=""; for(const c of ln.cells){ const d=stmtDate(c.t); if(d){ date=d; break; } }
+    const money=[], words=[];
+    ln.cells.forEach(c=>{ const m=stmtMoney(c.t); if(m && !(stmtDate(c.t))) money.push(Object.assign({cell:c,col:colOf(c)},m)); else if(!stmtDate(c.t)) words.push(c.t); });
+    const desc=words.join(" ").replace(/\s+/g," ").trim();
+    if(/\b(opening|brought\s*forward|b\/f|previous)\s*balance\b|^balance\s*b\/?f\b|\bb\/f\b/i.test(text)){ if(money.length) opening=money[money.length-1].v*(money[money.length-1].sign||1); continue; }
+    if(/\b(closing|ending|carried\s*forward|c\/f)\s*balance\b|\btotal(s)?\b/i.test(text)){ if(/closing|ending|c\/f|carried/i.test(text) && money.length) closing=money[money.length-1].v; continue; }
+    if(date && money.length){ cur={date, desc, money, raw:text}; rows.push(cur); continue; }
+    if(!date && money.length && cur && !cur.money.length){ cur.money=money; if(desc) cur.desc=(cur.desc+" "+desc).trim(); continue; }
+    if(date && !money.length){ cur={date, desc, money:[], raw:text}; rows.push(cur); continue; }
+    if(!date && !money.length && cur && desc && desc.length<80 && !/page\s*\d|statement|account\s*(no|number|title)|^\W*$/i.test(desc)){ cur.desc=(cur.desc+" "+desc).trim(); continue; }
+  }
+  /* phone apps often list the newest first: put the rows in date order so the running balance works */
+  { let up=0, down=0; for(let i=1;i<rows.length;i++){ if(rows[i].date>rows[i-1].date) up++; else if(rows[i].date<rows[i-1].date) down++; } if(down>up) rows.reverse(); }
+  /* 2. amount, balance and direction for each row */
+  let prevBal=opening; const out=[];
+  rows.filter(r=>r.money.length).forEach(r=>{
+    let amt=null, dir="?", bal=null;
+    const by=k=>r.money.find(m=>m.col===k);
+    if(head && (head.debit||head.credit)){ const d=by("debit"), c=by("credit"), b=by("balance");
+      if(b) bal=b.v*(b.sign<0?-1:1);
+      if(d && !c){ amt=d.v; dir="out"; } else if(c && !d){ amt=c.v; dir="in"; }
+      else { const rest=r.money.filter(m=>m!==b); if(rest.length===1){ amt=rest[0].v; } } }
+    if(amt==null){ const b=head&&head.balance?by("balance"):null; const rest=r.money.filter(m=>m!==b);
+      if(b) bal=b.v*(b.sign<0?-1:1);
+      if(rest.length){ amt=rest[0].v; if(rest[0].sign<0) dir="out"; else if(rest[0].sign>0) dir="in"; }
+      else if(r.money.length){ amt=r.money[0].v; }
+      if(!b && r.money.length>=2 && rest.length>=2){ bal=rest[rest.length-1].v; amt=rest[0].v; if(rest[0].sign<0) dir="out"; else if(rest[0].sign>0) dir="in"; else dir="?"; } }
+    if(dir==="?" && /\b(dr|debit)\b/i.test(r.raw)) dir="out"; else if(dir==="?" && /\b(cr|credit)\b/i.test(r.raw) && !/credit\s*card/i.test(r.raw)) dir="in";
+    /* the running balance settles it when it can */
+    if(bal!=null && prevBal!=null){ const diff=Math.round((bal-prevBal)*100)/100;
+      if(amt==null || Math.abs(Math.abs(diff)-amt)>=0.01){ const hit=r.money.find(m=>Math.abs(m.v-Math.abs(diff))<0.01 && m.col!=="balance"); if(hit) amt=hit.v; }
+      if(amt!=null && Math.abs(Math.abs(diff)-amt)<0.01) dir=diff<0?"out":"in"; }
+    if(bal!=null) prevBal=bal;
+    if(amt!=null && amt>0) out.push({date:r.date, desc:r.desc||"(no description)", amount:amt, dir, balance:bal});
+  });
+  if(closing==null && out.length && out[out.length-1].balance!=null) closing=out[out.length-1].balance;
+  return {rows:out, opening, closing, header:!!head};
+}
+/* PDF text items -> lines of cells */
+function stmtLinesFromItems(items){ /* items: {str,x,y,w,h} in page units, y up; grouped per page by the caller */
+  const its=items.filter(i=>i.str && i.str.trim()).sort((a,b)=>b.y-a.y||a.x-b.x);
+  const lines=[]; its.forEach(it=>{ const L=lines.find(l=>Math.abs(l.y-it.y)<=Math.max(2,(it.h||8)*0.4)); if(L) L.items.push(it); else lines.push({y:it.y, items:[it]}); });
+  return lines.map(l=>{ const s=l.items.sort((a,b)=>a.x-b.x); const cells=[];
+    s.forEach(it=>{ const last=cells[cells.length-1]; const gap=last?it.x-last.x1:1e9; const ch=(it.h||8)*0.45;
+      if(last && gap<ch){ last.t+=(gap>ch*0.25?" ":"")+it.str; last.x1=it.x+it.w; } else cells.push({t:it.str, x0:it.x, x1:it.x+it.w}); });
+    cells.forEach(c=>c.t=c.t.trim()); return {cells}; });
+}
+/* spreadsheet rows -> lines of cells */
+function stmtLinesFromRows(rows){ return rows.map(r=>({cells:(r||[]).map((v,i)=>({t:v instanceof Date? v.getFullYear()+"-"+String(v.getMonth()+1).padStart(2,"0")+"-"+String(v.getDate()).padStart(2,"0") : String(v==null?"":v), x0:i*100, x1:i*100+90})).filter(c=>c.t.trim()!=="")})).filter(l=>l.cells.length); }
+function linesFromOcr(blocks){ const out=[]; (blocks||[]).forEach(b=>(b.paragraphs||[]).forEach(p=>(p.lines||[]).forEach(l=>{ const ws=l.words||[]; const cells=[];
+  const h=ws.length?(ws.reduce((s,w)=>s+(w.bbox.y1-w.bbox.y0),0)/ws.length):10;
+  ws.forEach(w=>{ const last=cells[cells.length-1]; if(last && w.bbox.x0-last.x1<h*0.9){ last.t+=" "+w.text; last.x1=w.bbox.x1; } else cells.push({t:w.text,x0:w.bbox.x0,x1:w.bbox.x1}); });
+  out.push({cells,y:l.bbox.y0}); }))); return out.sort((a,b)=>a.y-b.y); }
+let stSeq=0;
+const ST_OUT=[["spent","Spent"],["lend","Lent to someone"],["iPaid","Paid someone back"],["moveTo","Moved to my account"],["pass","Not my money"],["skip","Skip"]];
+const ST_IN=[["Project","A project"],["Family","Family"],["Person","A person"],["borrow","Borrowed"],["theyPaid","Paid back to me"],["moveFrom","Moved from my account"],["pass","Not my money"],["skip","Skip"]];
+const ST_PEOPLE=["lend","iPaid","borrow","theyPaid"], ST_GOT=["Project","Family","Person"];
+const stIsImg=f=>/^image\//.test(f.type)||/\.(png|jpe?g|heic|heif|webp)$/i.test(f.name), stIsPdf=f=>/pdf/.test(f.type)||/\.pdf$/i.test(f.name);
+const stFmt=v=>Number(v).toLocaleString("en-IN",{maximumFractionDigits:2});
+const escRe=s=>String(s).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+function openStatement(){ const names=acctNames(); const def=names.includes(S.defaults.spent)?S.defaults.spent:names[0];
+  scanSeq++; sheet={editing:false,id:null,confirmDel:false,e:{type:"Spent",date:todayStr(),amount:"",cats:[],from:"",to:"",note:""},stmt:{step:"pick",acct:def}}; drawSheet(); }
+function stAlive(my,st){ return my===stSeq && sheet && sheet.stmt===st; }
+function stShow(msg,pct){ const st=sheet&&sheet.stmt; if(!st||st.step!=="read") return; if(msg!=null) st.msg=msg; if(pct!=null) st.pct=pct;
+  const m=document.getElementById("stMsg"), b=document.getElementById("stPct"); if(m && msg!=null) m.textContent=msg; if(b && pct!=null) b.style.width=Math.round(pct*100)+"%"; }
+async function stPdfLib(){ const base=new URL("pdf/",location.href).href; if(!window.pdfjsLib) await loadScript(base+"pdf.min.js"); pdfjsLib.GlobalWorkerOptions.workerSrc=base+"pdf.worker.min.js"; return pdfjsLib; }
+async function stOcrCanvas(cv,my,st,lab,p0,p1){
+  let first=true; try{ first=localStorage.getItem("mm.ocrReady")!=="1"; }catch(x){}
+  scanLog=m=>{ if(!stAlive(my,st)) return; const p=+m.progress||0; if(m.status==="recognizing text") stShow(lab,p0+(p1-p0)*p); else stShow(first?"Getting the reader ready…":lab,p0*0.5+0.02); };
+  const w=await getOcr(); try{ localStorage.setItem("mm.ocrReady","1"); }catch(x){}
+  const r=await w.recognize(cv,{},{blocks:true,text:true}); scanLog=null; return linesFromOcr(r.data.blocks);
+}
+async function stPdfLines(f,pw,my,st,p0,p1){
+  stShow("Opening the PDF…",p0+0.02); const lib=await stPdfLib();
+  const doc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer()), password:pw||undefined, isEvalSupported:false}).promise;
+  let lines=[], items=0; const n=doc.numPages;
+  for(let p=1;p<=n;p++){ if(!stAlive(my,st)) return []; stShow(n>1?"Reading page "+p+" of "+n+"…":"Reading the statement…",p0+(p1-p0)*p/n);
+    const pg=await doc.getPage(p), tc=await pg.getTextContent(); items+=tc.items.filter(i=>i.str&&i.str.trim()).length;
+    lines=lines.concat(stmtLinesFromItems(tc.items.map(i=>({str:i.str,x:i.transform[4],y:i.transform[5],w:i.width,h:Math.abs(i.transform[3])||i.height})))); }
+  if(items>=8*n) return lines;
+  /* a scanned PDF (pictures of pages): read each page like a photo */
+  lines=[]; const m=Math.min(n,8);
+  for(let p=1;p<=m;p++){ if(!stAlive(my,st)) return []; const pg=await doc.getPage(p); const v0=pg.getViewport({scale:1}); const vp=pg.getViewport({scale:Math.min(3,2000/Math.max(v0.width,v0.height))});
+    const cv=document.createElement("canvas"); cv.width=Math.round(vp.width); cv.height=Math.round(vp.height); const cx=cv.getContext("2d"); cx.fillStyle="#fff"; cx.fillRect(0,0,cv.width,cv.height);
+    await pg.render({canvasContext:cx,viewport:vp}).promise;
+    lines=lines.concat(await stOcrCanvas(cv,my,st,m>1?"Reading page "+p+" of "+m+"…":"Reading the statement…",p0+(p1-p0)*(p-1)/m,p0+(p1-p0)*p/m)); }
+  return lines;
+}
+async function stSheetLines(f){
+  if(!window.XLSX) await loadScript("xlsx.full.min.js");
+  const csv=/csv|text\/plain/.test(f.type)||/\.(csv|txt)$/i.test(f.name);
+  const wb=csv?XLSX.read(await f.text(),{type:"string",raw:true}):XLSX.read(new Uint8Array(await f.arrayBuffer()),{type:"array",cellNF:true});
+  const p2=n=>String(n).padStart(2,"0"); let first=null;
+  for(const nm of wb.SheetNames){ const ws=wb.Sheets[nm]; if(!ws["!ref"]) continue; const rg=XLSX.utils.decode_range(ws["!ref"]), rows=[];
+    for(let R=rg.s.r;R<=rg.e.r;R++){ const row=[]; for(let C=rg.s.c;C<=rg.e.c;C++){ const c=ws[XLSX.utils.encode_cell({r:R,c:C})]; let v="";
+      if(c){ if(c.t==="n" && c.z && XLSX.SSF.is_date(c.z)){ const d=XLSX.SSF.parse_date_code(c.v); v=d.y+"-"+p2(d.m)+"-"+p2(d.d); } else v=c.v==null?"":c.v; } row.push(v); } rows.push(row); }
+    const lines=stmtLinesFromRows(rows); if(!first) first=lines; if(parseStatementLines(lines).rows.length) return lines; }
+  return first||[];
+}
+async function stStart(files,pw){
+  const st=sheet&&sheet.stmt; if(!st||!files||!files.length) return; const my=++stSeq;
+  st.files=files; st.err=""; st.pwErr=""; st.step="read"; st.pct=0.03; st.msg="Opening the statement…"; drawSheet();
+  try{
+    let lines=[]; const imgs=files.filter(stIsImg), docs=files.filter(f=>!stIsImg(f)), share=1/files.length; let k=0;
+    for(const f of docs){ lines=lines.concat(stIsPdf(f)?await stPdfLines(f,pw,my,st,k*share,(k+1)*share):await stSheetLines(f)); k++; if(!stAlive(my,st)) return; }
+    for(let i=0;i<imgs.length;i++){ const im=await loadImage(imgs[i]); if(!stAlive(my,st)) return;
+      lines=lines.concat(await stOcrCanvas(shrink(im,2400),my,st,imgs.length>1?"Reading screenshot "+(i+1)+" of "+imgs.length+"…":"Reading the screenshot…",k*share,(k+1)*share)); k++; if(!stAlive(my,st)) return; }
+    const res=parseStatementLines(lines);
+    if(imgs.length>1){ const seen=new Set(); res.rows=res.rows.filter(r=>{ if(r.balance==null) return true; const key=r.date+"|"+r.amount+"|"+r.balance; if(seen.has(key)) return false; seen.add(key); return true; }); }
+    if(!res.rows.length){ st.step="pick"; st.err="Couldn't find any entries in this file. Try the PDF from your bank app, an Excel or CSV file, or clear screenshots."; drawSheet(); return; }
+    stReview(st,res);
+  }catch(x){ scanLog=null; if(!stAlive(my,st)) return;
+    if(x && x.name==="PasswordException"){ st.step="pick"; st.needPw=true; st.pwErr=pw?"That code isn't right. Try again.":""; drawSheet(); setTimeout(()=>{ const p=document.getElementById("stPw"); if(p) p.focus(); },80); return; }
+    st.step="pick"; st.err=navigator.onLine===false?"Reading this the first time needs internet once. Try again when you're online.":"Couldn't open this file. Try the PDF from your bank app, an Excel or CSV file, or screenshots."; drawSheet(); }
+}
+/* how an entry already in Kifaya moved this account's money: minus for out, plus for in, null when it doesn't touch it */
+function stEff(e,acct){ const a=+e.amount||0; if(e.before) return null;
+  if(e.type==="Spent") return e.from===acct?-a:null;
+  if(e.type==="Received") return e.from===acct?a:null;
+  if(e.type==="Lent") return -a; if(e.type==="Borrowed") return a;
+  if(e.type==="Car" && a<0) return null;
+  if(e.from===acct) return -a; if(e.to===acct) return a; return null; }
+const stDays=(a,b)=>Math.abs(Date.parse(a)-Date.parse(b))/864e5;
+function stKey(r){ const w=norm(r.desc).split(" ").filter(x=>x && !/\d/.test(x) && !["ref","refno","trx","txn","id","no","stan","rrn","on","at","dt","date"].includes(x)); return w.length?r.dir+"|"+w.join(" "):""; }
+function stName(d){ let s=String(d||""); const m=s.match(/\b(?:to|from|frm|by)\s+(.+)$/i); if(m) s=m[1];
+  s=s.split(/\s+/).filter(w=>!/\d/.test(w)).join(" ").replace(/\s+\S+\s+bank\b.*$/i,"").replace(/\s+\S*bank\b.*$/i,"");
+  s=s.replace(/\b(ibft|raast|p2p|ift|trf|transfer|funds?|inward|outward|remittance|mobile|banking|online|credit|debit|ref|no|txn|trx|id|stan|rrn|a\/c|acc|account|iban|via|pk\w*)\b/ig," ").replace(/[^A-Za-z&.' ]+/g," ").replace(/\s+/g," ").trim();
+  return s.split(" ").filter(Boolean).slice(0,4).map(w=>w===w.toUpperCase()&&w.length>3?w[0]+w.slice(1).toLowerCase():w).join(" ").slice(0,40); }
+function stIsFee(d){ return /\b(fed|excise|wht|withholding)\b/i.test(d) || /\bcharges?\b/i.test(d) || (/\bfees?\b/i.test(d) && /\b(bank|card|atm|sms|ibft|raast|transfer|annual|service|account|cheque|chq|txn|transaction)\b/i.test(d)); }
+function stValid(a,acct){ if(!a||!a.k) return false; if((a.k==="moveTo"||a.k==="moveFrom") && (!acctNames().includes(a.to)||a.to===acct)) return false; if(a.k==="spent" && !S.categories.includes(a.cat)) return false; return true; }
+function stGuess(r,acct){
+  const d=r.desc, mem=(S.stmtMem||{})[stKey(r)];
+  if(mem && stValid(mem,acct)) return {ans:clone(mem), tag:"same as last time"};
+  const others=acctNames().filter(n=>n!==acct);
+  if(r.dir==="out" && stIsFee(d)) return {ans:{k:"spent",cat:bankFeesCat(),bill:"-"}};
+  if(r.dir==="out" && /\b(atm|cash\s*w(ithdrawa)?l|cash\s*out)\b/i.test(d)){ const c=others.find(n=>/^(cash|wallet)$/i.test(n)); if(c) return {ans:{k:"moveTo",to:c}}; }
+  const named=others.find(n=>n.length>=4 && !/^(bank|cash|wallet|savings?|other|account|main)$/i.test(n) && new RegExp("\\b"+escRe(n)+"\\b","i").test(d));
+  if(named) return {ans:{k:r.dir==="out"?"moveTo":"moveFrom",to:named}};
+  if(r.dir==="out"){
+    const n=norm(d), flat=n.replace(/ /g,"");
+    const b=S.bills.find(b=>[norm(b.word),norm(b.name)].filter(x=>x.length>=4).some(k=>(" "+n+" ").includes(" "+k+" ")||flat.includes(k.replace(/ /g,""))));
+    if(b) return {ans:{k:"spent",cat:S.categories.includes(b.cat)?b.cat:"Other",bill:b.name}};
+    if(!/\b(ibft|raast|transfer|trf|p2p|ift|funds?|remittance|sent|send)\b/i.test(d)){ const c=parseReceipt(d,S.categories).cat; if(c) return {ans:{k:"spent",cat:c}}; } }
+  return null;
+}
+function stReview(st,res){
+  const acct=st.acct, start=S.startDate||"";
+  const rows=res.rows.map((r,i)=>({i, date:r.date, desc:String(r.desc).replace(/\s+(dr|cr)\.?$/i,""), amount:r.amount, dir:r.dir, dirAsk:r.dir==="?", status:"ask", ans:null}));
+  rows.forEach(r=>{ if(start && r.date<start) r.status="before"; });
+  const ex=E.map(e=>({e,v:stEff(e,acct)})).filter(x=>x.v!=null), used=new Set();
+  rows.filter(r=>r.status==="ask").forEach(r=>{ let best=-1, bd=99;
+    ex.forEach((x,j)=>{ if(used.has(j)) return; const ok=r.dir==="out"?Math.abs(x.v+r.amount)<0.01:r.dir==="in"?Math.abs(x.v-r.amount)<0.01:Math.abs(Math.abs(x.v)-r.amount)<0.01; if(!ok) return;
+      const dd=stDays(x.e.date,r.date); if(dd<=3 && dd<bd){ bd=dd; best=j; } });
+    if(best>=0){ used.add(best); r.status="dup"; if(r.dir==="?"){ r.dir=ex[best].v<0?"out":"in"; } } });
+  rows.filter(r=>r.status==="ask" && r.dir!=="?").forEach(r=>{ const g=stGuess(r,acct); if(g){ r.ans=g.ans; r.tag=g.tag||""; r.status="auto"; } });
+  st.rows=rows; st.closing=res.closing; st.step="review"; st.dupOpen=false; drawSheet();
+  const pn=document.querySelector("#sheetHost .panel"); if(pn) pn.scrollTop=0;
+}
+function stDone(r){ const a=r.ans; if(!a||!a.k||r.dir==="?") return false; const k=a.k;
+  if(k==="spent") return !!a.cat; if(ST_PEOPLE.includes(k)) return !!String(a.who||"").trim(); if(k==="moveTo"||k==="moveFrom") return !!a.to; return true; }
+function stTag(r){ const a=r.ans||{}, k=a.k; let t=k==="spent"?a.cat+(a.bill&&a.bill!=="-"?" · "+a.bill:""):k==="moveTo"?"Moved to "+wallet(a.to):k==="moveFrom"?"Moved from "+wallet(a.to):k==="pass"?"Not my money":ST_GOT.includes(k)?({Project:"A project",Family:"Family",Person:"A person"})[k]:ST_PEOPLE.includes(k)?(ST_OUT.concat(ST_IN).find(x=>x[0]===k)||["",""])[1]+(a.who?" · "+a.who:""):"";
+  return t+(r.tag?" · "+r.tag:""); }
+function stChip(act,r,v,label,on){ return `<button type="button" class="chip" data-st="${act}" data-r="${r}" data-v="${esc(v)}" aria-pressed="${!!on}">${esc(label)}</button>`; }
+function stCard(r){
+  const a=r.ans||{}, k=a.k, out=r.dir==="out", inn=r.dir==="in", others=acctNames().filter(n=>n!==sheet.stmt.acct);
+  let h=`<div class="q"><div class="top"><span class="amt ${inn?"in":""}">${out?"− ":inn?"+ ":""}Rs ${stFmt(r.amount)}</span><span class="small muted">${esc(shortDate(r.date))}</span></div><div class="d">${esc(r.desc)}</div>`;
+  if(r.dirAsk) h+=`<div class="ask">Money out or money in?</div><div class="chips">${stChip("dir",r.i,"out","Money out",out)}${stChip("dir",r.i,"in","Money in",inn)}</div>`;
+  if(out||inn){ h+=`<div class="ask">${out?"What was this?":"Who is this from?"}</div><div class="chips">${(out?ST_OUT:ST_IN).map(([v,l])=>stChip("k",r.i,v,l,k===v)).join("")}</div>`;
+    if(k==="spent"){ const all=catOrder(), top=r.more?all:all.slice(0,4); if(a.cat && !top.includes(a.cat)) top.push(a.cat);
+      h+=`<div class="ask">Category</div><div class="chips">${top.map(c=>stChip("cat",r.i,c,c,a.cat===c)).join("")}${r.more?"":stChip("more",r.i,"1","More…",false)}</div>`; }
+    if(ST_PEOPLE.includes(k)){ const ps=people().slice(0,6);
+      h+=`<div class="ask">Who</div><input data-stin="who" data-r="${r.i}" autocomplete="off" placeholder="Name, like Ali" value="${esc(a.who||"")}">${ps.length?`<div class="chips" style="margin-top:8px">${ps.map(p=>stChip("who",r.i,p.name,p.name,String(a.who||"").toLowerCase()===p.name.toLowerCase())).join("")}</div>`:""}`; }
+    if(ST_GOT.includes(k)) h+=`<div class="ask">${k==="Project"?"Which project / client":k==="Family"?"Who in the family":"Who"}</div><input data-stin="name" data-r="${r.i}" autocomplete="off" value="${esc(a.name||"")}">`;
+    if(k==="moveTo"||k==="moveFrom") h+=`<div class="ask">${k==="moveTo"?"Moved to":"Moved from"}</div><div class="chips">${others.map(n=>stChip("to",r.i,n,wallet(n),a.to===n)).join("")}</div>`;
+    if(ST_PEOPLE.includes(k)) h+=`<p class="note" style="margin:8px 0 0">This only keeps a record of who owes whom. It doesn't change your account balances.</p>`; }
+  return h+`</div>`;
+}
+function stNet(r){ if(!stDone(r)||r.ans.k==="skip"||ST_PEOPLE.includes(r.ans.k)) return 0; return r.dir==="out"?-r.amount:r.amount; }
+function stHtml(){
+  const st=sheet.stmt, names=acctNames(), head=t=>`<div class="row"><h2>${t}</h2><button class="linkbtn" data-st="close">Close</button></div>`;
+  if(st.step==="read") return `${head("Bank statement")}<div class="scanview"><p style="font:600 17px var(--font);margin:0" id="stMsg">${esc(st.msg||"Reading the statement…")}</p>
+    <div class="scanbar"><i id="stPct" style="width:${Math.round((st.pct||0)*100)}%"></i></div><p class="small muted" style="margin:0;max-width:280px">This happens on your phone. The file is not sent anywhere.</p></div>`;
+  if(st.step==="pick") return `${head("Bank statement")}
+    <div class="field"><span class="flab">Which account is this statement for?</span><div class="chips">${names.map(n=>stChip("acct","",n,wallet(n),n===st.acct)).join("")}</div></div>
+    <button class="primary" data-st="choose" style="margin-top:6px">Choose the statement</button>${st.err?`<p class="err" style="margin-top:8px">${esc(st.err)}</p>`:""}
+    <p class="note" style="margin-top:10px">A PDF, Excel or CSV file, or screenshots. It is read on your phone and not sent anywhere.</p>
+    ${st.needPw?`<div class="field" style="margin-top:18px"><label for="stPw">This PDF has a password</label><input id="stPw" type="password" autocomplete="off" style="font-size:20px"><p class="small muted" style="margin-top:6px">Type the code your bank gave you, then tap Open.</p>${st.pwErr?`<p class="err">${esc(st.pwErr)}</p>`:""}</div>
+    <button class="primary" data-st="open">Open</button>`:""}`;
+  /* review */
+  const R=st.rows, asks=R.filter(r=>r.status==="ask"||r.open), auto=R.filter(r=>r.status==="auto"&&!r.open), dups=R.filter(r=>r.status==="dup"&&!r.open), bef=R.filter(r=>r.status==="before");
+  const adds=R.filter(r=>(r.status==="ask"||r.status==="auto"||r.open) && stDone(r) && r.ans.k!=="skip"), open=asks.filter(r=>!stDone(r));
+  const ds=R.map(r=>r.date).sort(), d0=ds[0], d1=ds[ds.length-1], n=x=>x===1;
+  const parts=[]; if(dups.length) parts.push(dups.length+(n(dups.length)?" is already in Kifaya, so it's":" are already in Kifaya, so they're")+" left out.");
+  if(bef.length) parts.push(bef.length+(n(bef.length)?" is":" are")+" from before you started Kifaya, so "+(n(bef.length)?"it's":"they're")+" left out.");
+  if(auto.length) parts.push(auto.length+(n(auto.length)?" is":" are")+" filled in for you.");
+  let h=`${head("Statement · "+esc(wallet(st.acct)))}<div class="sum">Found <b>${R.length}</b> entr${n(R.length)?"y":"ies"} from ${esc(shortDate(d0))} to ${esc(shortDate(d1))}.<br><span class="muted">${parts.join(" ")}${asks.length?` <b style="color:var(--ink)">${asks.length} need${n(asks.length)?"s":""} your answer.</b>`:""}</span></div>`;
+  if(asks.length) h+=`<div class="sec">Needs your answer</div>`+asks.map(stCard).join("");
+  if(auto.length) h+=`<div class="sec">Filled in for you · tap to change</div>`+auto.map(r=>`<button type="button" class="ok" data-st="open" data-r="${r.i}"><span>${r.dir==="out"?"−":"+"} ${stFmt(r.amount)} · ${esc(r.desc)}</span><span class="tag">${esc(stTag(r))}</span></button>`).join("");
+  if(dups.length) h+=`<button type="button" class="sec secbtn" data-st="dups">Already in Kifaya (${dups.length}) ${st.dupOpen?"▴":"▾"}</button>`+(st.dupOpen?dups.map(r=>`<button type="button" class="ok" data-st="open" data-r="${r.i}"><span>${r.dir==="out"?"−":"+"} ${stFmt(r.amount)} · ${esc(r.desc)}</span><span class="tag muted">Add anyway</span></button>`).join(""):"");
+  if(st.closing!=null && isFinite(st.closing)){ const acct=st.acct, after=E.filter(e=>e.date>d1 && e.type!=="Lent" && e.type!=="Borrowed").reduce((s,e)=>{ const v=stEff(e,acct); return s+(v||0); },0);
+    const pred=(balances()[acct]||0)-after+adds.reduce((s,r)=>s+stNet(r),0), diff=Math.round((pred-st.closing)*100)/100, w=esc(wallet(acct));
+    h+=`<div class="sum" style="margin-top:12px">Statement ends at <b>${esc(rs(st.closing))}</b>.<br><span class="muted">After adding these, Kifaya will show ${esc(rs(pred))} for ${w} on ${esc(shortDate(d1))}. ${Math.abs(diff)<1?"They match.":"That's "+esc(rs(Math.abs(diff)))+(diff>0?" more":" less")+" than the statement."+(adds.some(r=>ST_PEOPLE.includes(r.ans.k))?" Lent and borrowed records don't change balances.":"")+(open.length||R.some(r=>r.ans&&r.ans.k==="skip")?" Lines you skip or leave unanswered aren't counted.":"")}</span></div>`; }
+  h+=adds.length?`<button class="primary" data-st="add" style="margin-top:6px">Add ${adds.length} entr${n(adds.length)?"y":"ies"}</button><p class="small muted" style="text-align:center;margin-top:8px">Nothing is added until you tap this.${open.length?" "+open.length+(n(open.length)?" line without an answer is":" lines without an answer are")+" left out.":""}</p>`
+    :`<p class="note" style="text-align:center;margin-top:10px">${asks.length?"Answer a line above to add it.":"Nothing new to add from this statement."}</p>`;
+  return h;
+}
+function stReadInputs(){ const st=sheet&&sheet.stmt; if(!st||!st.rows) return; document.querySelectorAll("[data-stin]").forEach(el=>{ const r=st.rows[+el.dataset.r]; if(r && r.ans) r.ans[el.dataset.stin]=el.value; }); }
+function stClick(t){
+  const st=sheet&&sheet.stmt, a=t.dataset.st, v=t.dataset.v, r=st&&st.rows&&t.dataset.r!==""&&t.dataset.r!=null?st.rows[+t.dataset.r]:null;
+  if(a==="start"){ openStatement(); return; }
+  if(!st) return;
+  stReadInputs();
+  if(a==="close"){ stSeq++; scanLog=null; sheet=null; drawSheet(); return; }
+  if(a==="acct"){ st.acct=v; drawSheet(); return; }
+  if(a==="choose"){ picking=Date.now(); document.getElementById("stFile").click(); return; }
+  if(a==="open"){ if(st.step==="pick"){ const p=document.getElementById("stPw"); if(!p||!p.value.trim()){ st.pwErr="Type the code first"; drawSheet(); return; } stStart(st.files,p.value.trim()); return; }
+    if(r){ r.open=true; if(r.status==="dup"){ r.status="ask"; const g=stGuess(r,st.acct); r.ans=g?g.ans:null; r.tag=g&&g.tag||""; } drawSheet(); } return; }
+  if(a==="dups"){ st.dupOpen=!st.dupOpen; drawSheet(); return; }
+  if(a==="add"){ stAdd(); return; }
+  if(!r) return;
+  if(a==="dir"){ r.dir=v; r.ans=null; }
+  else if(a==="k"){ const old=r.ans||{}; r.tag=""; r.ans={k:v};
+    if(v==="spent") r.ans.cat=old.k==="spent"?old.cat:"";
+    if(ST_PEOPLE.includes(v)) r.ans.who=ST_PEOPLE.includes(old.k)?old.who:stName(r.desc);
+    if(ST_GOT.includes(v)) r.ans.name=ST_GOT.includes(old.k)?old.name:stName(r.desc);
+    if(v==="moveTo"||v==="moveFrom"){ const o=acctNames().filter(n=>n!==st.acct); r.ans.to=o.length===1?o[0]:""; } }
+  else if(a==="cat" && r.ans){ r.ans.cat=v; r.ans.bill=""; r.tag=""; }
+  else if(a==="more"){ r.more=true; }
+  else if(a==="who" && r.ans){ r.ans.who=v; }
+  else if(a==="to" && r.ans){ r.ans.to=v; r.tag=""; }
+  drawSheet();
+}
+function stDoc(r,acct,created){
+  const a=r.ans, k=a.k, amt=r.amount, date=r.date, note=String(r.desc||"").slice(0,200);
+  const b={amount:amt,date,goal:"",pass:false,cat:"",cats:[],bill:"",src:"",from:acct,to:"",note,before:false,created};
+  if(k==="spent") return Object.assign(b,{type:"Spent",cat:a.cat,bill:a.bill||""});
+  if(k==="pass") return r.dir==="out"?Object.assign(b,{type:"Spent",pass:true,cat:S.categories.includes("Other")?"Other":S.categories[0]}):Object.assign(b,{type:"Received",pass:true,src:"Other"});
+  if(ST_GOT.includes(k)) return Object.assign(b,{type:"Received",src:k,note:String(a.name||"").trim()||note});
+  if(k==="moveTo") return Object.assign(b,{type:"Moved",from:acct,to:a.to});
+  if(k==="moveFrom") return Object.assign(b,{type:"Moved",from:a.to,to:acct});
+  const m={lend:["Lent",1],theyPaid:["Lent",-1],borrow:["Borrowed",1],iPaid:["Borrowed",-1]}[k];
+  return {type:m[0],amount:m[1]*amt,who:String(a.who).trim(),date,cat:"",bill:"",from:"",to:"",note,before:false,created};
+}
+async function stAdd(){
+  const st=sheet.stmt, acct=st.acct, list=st.rows.filter(r=>(r.status==="ask"||r.status==="auto"||r.open) && stDone(r) && r.ans.k!=="skip");
+  const btn=document.querySelector('[data-st="add"]'); if(btn){ btn.disabled=true; btn.textContent="Adding…"; }
+  const base=Date.now(); let n=0;
+  try{ for(const r of list){ await entriesCol.doc().set(stDoc(r,acct,base+n)); n++; } }
+  catch(x){ if(btn){ btn.disabled=false; btn.textContent="Add"; } toast((n?"Added "+n+", then stopped. ":"")+writeError(x)); st.rows.forEach(r=>{ if(list.indexOf(r)>-1 && list.indexOf(r)<n) r.status="dup"; }); return; }
+  /* remember the answers the person gave, so the same line is filled in next time */
+  const mem=Object.assign({},S.stmtMem||{}); let ch=false;
+  st.rows.forEach(r=>{ if((r.status==="ask"||r.open) && stDone(r) && r.ans.k!=="skip"){ const key=stKey(r); if(!key) return; const {k,cat,bill,to,who,name}=r.ans; const m={k}; if(cat) m.cat=cat; if(bill) m.bill=bill; if(to) m.to=to; if(who) m.who=who; if(name) m.name=name; delete mem[key]; mem[key]=m; ch=true; } });
+  if(ch){ const ks=Object.keys(mem); ks.slice(0,Math.max(0,ks.length-400)).forEach(x=>delete mem[x]); try{ const N=clone(S); N.stmtMem=mem; await profileRef.set(N); S=N; }catch(x){} }
+  sheet=null; drawSheet(); render(); toast("Added "+n+" entr"+(n===1?"y":"ies")+" from the statement");
+}
+document.addEventListener("change",ev=>{ if(ev.target && ev.target.id==="stFile"){ const fs=[...(ev.target.files||[])]; ev.target.value=""; picking=0; const st=sheet&&sheet.stmt; if(st && fs.length){ st.needPw=false; st.pwErr=""; stStart(fs,""); } } });
 async function removeFrom(list,i){ /* remove a bill or a category and save at once */
   const N=clone(S), it=N[list][i]; if(it==null) return;
   if(list==="categories" && N.categories.length<=1){ toast("Keep at least one category"); return; }
@@ -1562,8 +1997,9 @@ function toast(t){ const h=document.getElementById("toastHost"); h.innerHTML=`<d
 
 /* ---------- events ---------- */
 document.addEventListener("click", ev=>{
-  const t=ev.target.closest("#addCat,[data-delacc],[data-gplace],[data-gmain],#addAcc,[data-lockafter],#usePin,#useFace,#lockArea,[data-goal],#goalsDone,#newGoal,[data-editgoal],[data-addgoal],[data-gpick],#gsClose,#gsBg,#gsSave,#gsDel,[data-setlimit],#lsClose,#lsBg,#lsSave,#lsDel,[data-warn],#searchBtn,#srClose,#srBg,[data-person],[data-mjump],[data-pass],#eyeBtn,[data-card],#faceBtn,#faceOn,#faceOff,[data-src],[data-rname],[data-checklater],[data-voice],[data-vlang],[data-vdel],[data-vedit],#vMic,#vPaste,#vRead,#vSave,#vClose,#vBg,[data-snap],[data-act],[data-who],[data-payback],[data-setup],[data-opencat],[data-bill],[data-tab],[data-add],[data-pay],[data-edit],[data-mon],[data-k],[data-cat],[data-from],[data-to],[data-delbill],[data-delcat],#closeSheet,#saveBtn,#delBtn,#addBill,#dlx,#dlb,#sheetBg");
+  const t=ev.target.closest("[data-st],#scanBtn,#scanCancel,#addCat,[data-delacc],[data-gplace],[data-gmain],#addAcc,[data-lockafter],#usePin,#useFace,#lockArea,[data-goal],#goalsDone,#newGoal,[data-editgoal],[data-addgoal],[data-gpick],#gsClose,#gsBg,#gsSave,#gsDel,[data-setlimit],#lsClose,#lsBg,#lsSave,#lsDel,[data-warn],#searchBtn,#srClose,#srBg,[data-person],[data-mjump],[data-pass],#eyeBtn,[data-card],#faceBtn,#faceOn,#faceOff,[data-src],[data-rname],[data-checklater],[data-voice],[data-vlang],[data-vdel],[data-vedit],#vMic,#vPaste,#vRead,#vSave,#vClose,#vBg,[data-snap],[data-act],[data-who],[data-payback],[data-setup],[data-opencat],[data-bill],[data-tab],[data-add],[data-pay],[data-edit],[data-mon],[data-k],[data-cat],[data-from],[data-to],[data-delbill],[data-delcat],#closeSheet,#saveBtn,#delBtn,#addBill,#dlx,#dlb,#sheetBg");
   if(!t) return;
+  if(t.dataset.st){ stClick(t); return; }
   if(t.dataset.goal){ carGoal=t.dataset.goal; goalsOpen=false; tab="car"; try{localStorage.setItem("mm.tab",tab);}catch(e){} window.scrollTo(0,0); render(); return; }
   if(t.id==="goalsDone"){ goalsOpen=false; render(); return; }
   if(t.id==="newGoal"){ openGoalSheet(""); return; }
@@ -1633,12 +2069,14 @@ document.addEventListener("click", ev=>{
   if(t.dataset.to){ readSheetInputs(); sheet.e.to=t.dataset.to; drawSheet(); return; }
   if(t.dataset.delbill!==undefined){ removeFrom("bills",+t.dataset.delbill); return; }
   if(t.dataset.delcat!==undefined){ removeFrom("categories",+t.dataset.delcat); return; }
-  if(t.id==="closeSheet"){ const back=sheet&&sheet.back; sheet=null; drawSheet(); if(back){ voice=back; drawVoice(); } return; }
+  if(t.id==="closeSheet"){ scanSeq++; const back=sheet&&sheet.back; sheet=null; drawSheet(); if(back){ voice=back; drawVoice(); } return; }
   if(t.id==="saveBtn"){ saveSheet(); return; }
   if(t.id==="delBtn"){ deleteEntry(); return; }
   if(t.dataset.delacc!=null){ removeAccount(+t.dataset.delacc); return; }
   if(t.dataset.gmain!=null){ readSetup(); setup.gmain=t.dataset.gmain; render(); return; }
   if(t.dataset.gplace!=null){ readSetup(); setup.gplace=t.dataset.gplace; render(); if(t.dataset.gplace==="Other") setTimeout(()=>{ const f=document.getElementById("su-gother"); if(f) f.focus(); },60); return; }
+  if(t.id==="scanBtn"){ picking=Date.now(); document.getElementById("scanFile").click(); return; }
+  if(t.id==="scanCancel"){ scanSeq++; if(sheet) sheet.scan=null; drawSheet(); return; }
   if(t.id==="addCat"){ const n=document.getElementById("c-new"); if(!n.value.trim()){ toast("Type the category name first"); n.focus(); return; } openSecs.add("cats"); document.getElementById("setForm").requestSubmit(); return; }
   if(t.id==="addAcc"){ const n=document.getElementById("acc-n-new"); if(!n.value.trim()){ toast("Type the account name first"); n.focus(); return; } openSecs.add("acc"); document.getElementById("setForm").requestSubmit(); return; }
   if(t.id==="addBill"){ S.bills.push({name:"New bill",amount:0,day:"",cat:"Bills",word:""}); render(); return; }
