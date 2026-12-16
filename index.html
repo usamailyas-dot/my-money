@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Kifaya">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" href="icon-180.png">
 <style>body{margin:0}</style>
-<script>window.__PHONE__=true; window.__BUILD__="1.36 (17 Dec 2026)";
+<script>window.__PHONE__=true; window.__BUILD__="1.37 (17 Dec 2026)";
 (function(){
  var KEY="mm.store", store={}, L=[];
  try{ store=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){ store={}; }
@@ -1431,7 +1431,10 @@ function drawSheet(){
     <div class="row"><h2>${sheet.editing?"Change entry":"Add"}</h2><button class="linkbtn" id="closeSheet">Close</button></div>
     <div class="seg" role="group" aria-label="What happened">${["Spent","Received","Moved","Car","People"].filter(k=>k!=="Car"||!goalOff()||t==="Car").map(k=>`<button type="button" data-k="${k}" aria-pressed="${k===t}">${k==="Car"?"Goal":k}</button>`).join("")}</div>
     ${t==="Spent" && !sheet.editing && !sheet.fromScan?`<div class="addpick"><button type="button" class="scanbtn" id="scanBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Scan receipt</button><button type="button" class="scanbtn" data-st="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>Bank statement</button></div>`:""}
-    ${t==="Spent" && sheet.fromScan?`<div class="scanfill">${sheet.fromScan.thumb?`<img src="${sheet.fromScan.thumb}" alt="">`:""}<span>${sheet.fromScan.total?"Filled from your receipt.":"Couldn't find the total on this receipt."}<br><span class="muted">${sheet.fromScan.total?"Check it, then tap Save.":"Type the amount, check the rest, then tap Save."}</span></span></div>`:""}
+    ${t==="Spent" && sheet.fromScan?`<div class="scanfill">${sheet.fromScan.thumb?`<img src="${sheet.fromScan.thumb}" alt="">`:""}<span>${sheet.fromScan.dup?`<b style="color:var(--late)">This receipt looks already added.</b><br><span class="muted">${esc(rs(sheet.fromScan.dup.amount))} on ${esc(shortDate(sheet.fromScan.dup.date))}${sheet.fromScan.dup.note?" · "+esc(sheet.fromScan.dup.note):""}. Check before saving.</span>`
+      :!sheet.fromScan.total?`Couldn't find the total on this receipt.<br><span class="muted">Type the amount, check the rest, then tap Save.</span>`
+      :!sheet.fromScan.sure?`<b>Check the amount.</b><br><span class="muted">The total wasn't clear on this receipt. Check it and the date, then tap Save.</span>`
+      :`Filled from your receipt.<br><span class="muted">Check it, then tap Save.</span>`}</span></div>`:""}
     ${t==="People"?`<div class="field"><span class="flab">What happened</span><div class="chips">${Object.entries(ACTS).map(([k,v])=>`<button type="button" class="chip" data-act="${k}" aria-pressed="${e.act===k}">${v[0]}</button>`).join("")}</div></div>
     <div class="field"><label for="who">Who</label><input id="who" autocomplete="off" placeholder="Name, like Ali" value="${esc(e.who||"")}">${people().length?`<div class="chips" style="margin-top:6px">${people().map(x=>`<button type="button" class="chip" data-who="${esc(x.name)}" aria-pressed="${(e.who||"").toLowerCase()===x.name.toLowerCase()}">${esc(x.name)}</button>`).join("")}</div>`:""}</div>`:""}
     <div class="field"><label for="amt">Amount (Rs)</label><input id="amt" class="amount num" inputmode="decimal" autocomplete="off" placeholder="500" value="${esc(e.amount)}"><p class="err" id="amtErr"></p></div>
@@ -1467,6 +1470,7 @@ async function saveSheet(){
     try{ if(sheet.editing) await entriesCol.doc(sheet.id).set(pdoc); else await entriesCol.doc().set(pdoc); sheet=null; drawSheet(); toast({lend:"Saved: lent "+rs(amt)+" to "+who, borrow:"Saved: borrowed "+rs(amt)+" from "+who, theyPaid:"Saved: "+who+" paid back "+rs(amt), iPaid:"Saved: you paid back "+rs(amt)+" to "+who}[e.act||"lend"]); }
     catch(x){ btn.disabled=false; btn.textContent="Save"; err.textContent=writeError(x); }
     return; }
+  if(t==="Spent" && !sheet.editing && sheet.fromScan && sheet.fromScan.dup && !sheet.dupOk){ sheet.dupOk=true; err.textContent="This looks already added. Tap Save again to add it anyway."; return; }
   const to = t==="Car" ? (e.to||S.goal.account) : t==="Moved" ? e.to : "";
   if(t==="Moved" && (!from||!to)){ err.textContent="Pick both From and To"; return; }
   if((t==="Moved"||(t==="Car" && amt>0)) && from===to){ err.textContent="From and To can't be the same account"; return; }
@@ -1474,6 +1478,7 @@ async function saveSheet(){
   const cl=t==="Spent"?((e.cats||[]).length?e.cats.slice():["Other"]):[];
   const doc={type:t, amount:amt, date:e.date||todayStr(), goal:t==="Car"?(e.goal||"car"):"", pass:(t==="Spent"||t==="Received")&&!!e.pass, cat:t==="Spent"?cl[0]:"", cats:t==="Spent"&&cl.length>1?cl:[], bill:t==="Spent"?(e.bill||""):"", src:t==="Received"?(e.src||""):"", from, to:to||"", note:String(e.note||"").trim(),
     before: !!(sheet.editing && e.before), created: sheet.editing ? (e.created||Date.now()) : Date.now()};
+  if(t==="Spent" && sheet.fromScan && sheet.fromScan.rcpt) doc.rcpt=sheet.fromScan.rcpt; else if(sheet.editing && e.rcpt) doc.rcpt=e.rcpt;
   const btn=document.getElementById("saveBtn"); btn.disabled=true; btn.textContent="Saving…";
   try{
     if(sheet.editing) await entriesCol.doc(sheet.id).set(doc); else await entriesCol.doc().set(doc);
@@ -1583,9 +1588,10 @@ function parseReceipt(text, cats){
   const isDateLine=l=>/\b\d{1,2}\s?[\/\-.]\s?\d{1,2}\s?[\/\-.]\s?\d{2,4}\b|\b\d{4}[\/\-.]\d{1,2}[\/\-.]\d{1,2}\b|\b\d{1,2}:\d{2}\b|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2},?\s+\d{2,4}\b|\b\d{1,2}[ \-]?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[ \-,]*\d{2,4}\b/i.test(l);
   const SKIP=/(sub\s*-?\s*total|total\s*(items?|qty|quantity)|items?\s*:|\btax\b|\bgst\b|\bvat\b|\bfed\b|service\s*charge|discount|\bcash\b|\bchange\b|\bcard\b|tendered|balance|\btel\b|phone|mobile|ph[:#]|ntn|strn|invoice|bill\s*no|receipt\s*no|order\s*no|token|table|cashier|counter|\bpos\b|thank|visit|www\.|\.com|address|visa|master\s*card|\*{3,}|phase|block|sector|road|street|town|plaza|floor|lahore|karachi|islamabad|rawalpindi|pump|nozzle|rate\b|litre|liter|qty\b|price\b|amount\b$)/i;
   const TOTALS=[/grand\s*total/i,/net\s*(total|amount|payable)/i,/(amount|total)\s*(due|payable)/i,/payable/i,/bill\s*amount/i,/total\s*amount/i,/\btotal\b/i,/\bamount\b/i];
-  let total=NaN, tRank=99;
+  const tC=[];
   raw.forEach((l,i)=>{ if(/sub\s*-?\s*total|total\s*(items?|qty|quantity|saving|discount)/i.test(l)) return;
-    TOTALS.forEach((re,r)=>{ if(r<tRank && re.test(l)){ let v=lastNum(l); if(!isFinite(v) && raw[i+1]) v=lastNum(raw[i+1]); if(isFinite(v) && v>0){ total=v; tRank=r; } } }); });
+    const r=TOTALS.findIndex(re=>re.test(l)); if(r<0) return; let v=lastNum(l); if(!isFinite(v) && raw[i+1]) v=lastNum(raw[i+1]); if(isFinite(v) && v>0) tC.push({v,r}); });
+  let cash=NaN, change=NaN; raw.forEach(l=>{ if(/\bchange\b|returned/i.test(l)){ const v=lastNum(l); if(isFinite(v)) change=v; } else if(/\bcash\b|tendered|\bpaid\b/i.test(l)){ const v=lastNum(l); if(isFinite(v)&&v>0) cash=v; } });
   let sub=NaN; raw.forEach(l=>{ if(/sub\s*-?\s*total/i.test(l)){ const v=lastNum(l); if(isFinite(v)) sub=v; } });
   // items: text, then a number at the end
   const items=[]; raw.forEach(l=>{
@@ -1595,25 +1601,34 @@ function parseReceipt(text, cats){
     const words=l.split(" "); while(words.length && /^(\d{1,3}x?|x\d{1,3})$/i.test(words[0])) words.shift(); const name=[];
     for(const w of words){ if(/^[\d.,]+$/.test(w) || /^(rs\.?|pkr|x|@)$/i.test(w)) break; name.push(w); }
     while(name.length && name[name.length-1].length<2) name.pop();
-    const n=name.join(" ").replace(/[:|]+$/,"").trim(); if(n.length<2) return;
+    const n=name.join(" ").replace(/[~|‘’“”"°_=:;*<>{}\[\]^`]+/g," ").replace(/\s+/g," ").replace(/^[\W_]+|[\W_]+$/g,"").trim(); if(n.length<2) return;
     items.push({name:n, amount:v}); });
   const sum=Math.round(items.reduce((s,x)=>s+x.amount,0)*100)/100;
-  // when the total is only a little off from the sub total or the item sum (a misread digit), trust the two that agree
-  const near=(a,b)=>isFinite(a)&&isFinite(b)&&Math.abs(a-b)<0.01;
-  if(isFinite(total)){ const agree=near(sub,sum)?sub:NaN; if(isFinite(agree) && Math.abs(total-agree)<1 && !near(total,agree)) total=agree; }
-  else if(isFinite(sub)) total=sub; else if(items.length>1) total=sum;
+  /* the total: every number that could be it is checked the way a person would check a receipt.
+     The items add up to it, the sub total matches it, cash minus change equals it,
+     it can't be smaller than the biggest item, and it can't be more than the cash paid. The one that passes the most checks wins. */
+  const near=(a,b)=>isFinite(a)&&isFinite(b)&&Math.abs(a-b)<1;
+  const maxItem=items.reduce((m,x)=>Math.max(m,x.amount),0), cc=isFinite(cash)&&isFinite(change)&&cash>change?Math.round((cash-change)*100)/100:NaN;
+  const cands=tC.map(c=>({v:c.v,base:3-c.r*0.3})); [sub, items.length>1?sum:NaN, cc].forEach(v=>{ if(isFinite(v)&&v>0) cands.push({v,base:0}); });
+  let total=NaN, best=-99, sure=false;
+  cands.forEach(c=>{ let sc=c.base, ok=0;
+    if(items.length>1 && near(c.v,sum)){ sc+=3; ok++; } if(near(c.v,sub)){ sc+=3; ok++; } if(near(c.v,cc)){ sc+=3; ok++; }
+    if(c.base>0 && cands.some(o=>o!==c && o.base>0 && near(o.v,c.v))){ sc+=1; }
+    if(maxItem && c.v<maxItem-0.5) sc-=6; if(isFinite(cash) && c.v>cash+0.5) sc-=6; if(c.v<10 && maxItem>=10) sc-=6;
+    if(sc>best){ best=sc; total=c.v; sure=ok>0; } });
   // date: day first, the way receipts in Pakistan write it
   const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
   let date=""; const pad=n=>String(n).padStart(2,"0");
   const ok=(y,m,d)=>{ if(y<100) y+=2000; if(m<1||m>12||d<1||d>31||y<2000||y>2100) return ""; const t=new Date(y,m-1,d); if(t.getMonth()!==m-1) return ""; if(t.getTime()>Date.now()+2*864e5) return ""; return y+"-"+pad(m)+"-"+pad(d); };
-  for(const l of raw){ let m;
+  const byWord=raw.filter(l=>/\b(date|dated|dt|bill\s*date|invoice\s*date)\b/i.test(l)).concat(raw);
+  for(const l of byWord){ let m;
     if((m=l.match(/\b(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})\b/))) date=ok(+m[1],+m[2],+m[3]);
     else if((m=l.match(/\b(\d{1,2})\s?[\/\-.]\s?(\d{1,2})\s?[\/\-.]\s?(\d{2,4})\b/))) date=ok(+m[3],+m[2],+m[1])||ok(+m[3],+m[1],+m[2]);
     else if((m=l.match(/\b(\d{1,2})[ \-]?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[ \-,]*(\d{2,4})\b/i))) date=ok(+m[3],MON[m[2].toLowerCase()],+m[1]);
     else if((m=l.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[ \-.]*(\d{1,2}),?[ \-]*(\d{2,4})\b/i))) date=ok(+m[3],MON[m[1].toLowerCase()],+m[2]);
     if(date) break; }
   // time: the first clock time on the receipt, like 14:35 or 2:35 PM
-  let time=""; for(const l of raw){ const m=l.match(/\b([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?\s*([ap]\.?\s?m\b\.?)?/i)||l.match(/\b(1[0-2]|0?\d)\.([0-5]\d)\s*([ap]\.?\s?m\b\.?)/i); if(m){ let h=+m[1]; const ap=m[3]?m[3].toLowerCase()[0]:""; if(ap==="p"&&h<12) h+=12; if(ap==="a"&&h===12) h=0; time=(h%12||12)+":"+m[2]+" "+(h<12?"AM":"PM"); break; } }
+  let time=""; for(const l of raw.filter(l=>/\btime\b/i.test(l)).concat(raw)){ const m=l.match(/\b([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?\s*([ap]\.?\s?m\b\.?)?/i)||l.match(/\b(1[0-2]|0?\d)\.([0-5]\d)\s*([ap]\.?\s?m\b\.?)/i); if(m){ let h=+m[1]; const ap=m[3]?m[3].toLowerCase()[0]:""; if(ap==="p"&&h<12) h+=12; if(ap==="a"&&h===12) h=0; time=(h%12||12)+":"+m[2]+" "+(h<12?"AM":"PM"); break; } }
   // shop: the first line with real words that isn't an address, phone or date
   let shop=""; for(const l of raw.slice(0,5)){ if(isDateLine(l) || /\b(tel|phone|ph|ntn|strn|road|street|st\.|block|plot|lahore|karachi|islamabad|rawalpindi|address)\b|^\W|\d{5,}/i.test(l)) continue; if(/[a-z]{3,}/i.test(l)){ shop=l.replace(/[^\w&'.\- ]/g,"").trim(); break; } }
   const low=raw.join(" ").toLowerCase();
@@ -1626,7 +1641,7 @@ function parseReceipt(text, cats){
     ["Food",/\b(mart|store|grocery|grocer|super ?market|supermarket|bakery|bakers|milk|bread|eggs|sugar|atta|flour|rice|ghee|oil|vegetables?|fruits?|imtiaz|al-?fatah|metro|carrefour|chase up|naheed|daraz mart)\b/]];
   const have=new Map((cats||[]).map(c=>[c.toLowerCase(),c]));
   let cat=""; for(const [c,re0] of RULES){ const re=new RegExp(re0.source.replace(/\)\\b$/,")"),"i"); if(re.test(low) && have.has(c.toLowerCase())){ cat=have.get(c.toLowerCase()); break; } }
-  return {total:isFinite(total)?Math.round(total*100)/100:null, sub:isFinite(sub)?sub:null, date, time, shop, items, pay, cat, lines:raw.length};
+  return {total:isFinite(total)?Math.round(total*100)/100:null, sure, sub:isFinite(sub)?sub:null, date, time, shop, items, pay, cat, lines:raw.length};
 }
 
 let ocrWorker=null, ocrLoading=null, scanSeq=0, pendingScan=null, scanLog=null;
@@ -1644,6 +1659,24 @@ function getOcr(){
 function scanShow(msg,pct){ if(!sheet||!sheet.scan) return; if(msg!=null) sheet.scan.msg=msg; if(pct!=null) sheet.scan.pct=pct;
   const m=document.getElementById("scanMsg"), b=document.getElementById("scanPct"); if(m && msg!=null) m.textContent=msg; if(b && pct!=null) b.style.width=Math.round(pct*100)+"%"; }
 function loadImage(file){ return new Promise((ok,no)=>{ const u=URL.createObjectURL(file), im=new Image(); im.onload=()=>{ ok(im); setTimeout(()=>URL.revokeObjectURL(u),1000); }; im.onerror=()=>{ URL.revokeObjectURL(u); no(new Error("image")); }; im.src=u; }); }
+function prepPhoto(im){ const W=im.naturalWidth, H=im.naturalHeight, k=Math.min(2400/Math.max(W,H), Math.max(1, 1600/Math.min(W,H)));
+  const c=document.createElement("canvas"); c.width=Math.round(W*k); c.height=Math.round(H*k); const x=c.getContext("2d"); x.imageSmoothingQuality="high"; x.drawImage(im,0,0,c.width,c.height);
+  const d=x.getImageData(0,0,c.width,c.height), a=d.data, hist=new Uint32Array(256), n=a.length/4;
+  for(let i=0;i<a.length;i+=4){ const g=(a[i]*299+a[i+1]*587+a[i+2]*114)/1000|0; a[i]=g; hist[g]++; }
+  let lo=0, hi=255, acc=0; for(;lo<255;lo++){ acc+=hist[lo]; if(acc>n*0.01) break; } acc=0; for(;hi>0;hi--){ acc+=hist[hi]; if(acc>n*0.02) break; }
+  const span=Math.max(40,hi-lo); for(let i=0;i<a.length;i+=4){ let v=(a[i]-lo)*255/span; v=v<0?0:v>255?255:v; a[i]=a[i+1]=a[i+2]=v; }
+  x.putImageData(d,0,0); return c; }
+/* stronger clean-up for faded or shadowed receipts: each dot turns black or white by comparing it with the area around it */
+function strongClean(c){ const w=c.width, h=c.height, x=c.getContext("2d"), d=x.getImageData(0,0,w,h), a=d.data, n=w*h, g=new Float32Array(n);
+  for(let i=0;i<n;i++) g[i]=a[i*4];
+  const box=(src,r)=>{ const I=new Float64Array((w+1)*(h+1)); for(let y=0;y<h;y++){ let row=0; for(let x2=0;x2<w;x2++){ row+=src[y*w+x2]; I[(y+1)*(w+1)+x2+1]=I[y*(w+1)+x2+1]+row; } }
+    const out=new Float32Array(n); for(let y=0;y<h;y++){ const y0=Math.max(0,y-r), y1=Math.min(h,y+r+1); for(let x2=0;x2<w;x2++){ const x0=Math.max(0,x2-r), x1=Math.min(w,x2+r+1);
+      out[y*w+x2]=(I[y1*(w+1)+x1]-I[y0*(w+1)+x1]-I[y1*(w+1)+x0]+I[y0*(w+1)+x0])/((y1-y0)*(x1-x0)); } } return out; };
+  const sm=box(g,2), mean=box(sm,20);
+  for(let i=0;i<n;i++){ const v=sm[i]<mean[i]-20?0:255; a[i*4]=a[i*4+1]=a[i*4+2]=v; }
+  const o=document.createElement("canvas"); o.width=w; o.height=h; o.getContext("2d").putImageData(d,0,0); return o; }
+function receiptScore(g,conf){ const sum=g.items.reduce((s,x)=>s+x.amount,0), fits=g.total && g.items.length>1 && Math.abs(sum-g.total)<1;
+  return (g.date?2:0)+(g.total?2:0)+(g.sure?3:0)+(g.time?1:0)+(fits?3:0)+Math.min(g.items.length,6)*0.2+(conf||0)/100; }
 function shrink(im,max){ const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)); const c=document.createElement("canvas"); c.width=Math.round(im.naturalWidth*k); c.height=Math.round(im.naturalHeight*k); c.getContext("2d").drawImage(im,0,0,c.width,c.height); return c; }
 async function startScan(file){
   if(!file) return;
@@ -1655,7 +1688,7 @@ async function startScan(file){
   try{
     const im=await loadImage(file); if(my!==scanSeq) return;
     sheet.scan.thumb=shrink(im,480).toDataURL("image/jpeg",0.7); drawSheet();
-    const big=shrink(im,2000);
+    const big=prepPhoto(im);
     scanLog=m=>{ if(my!==scanSeq) return; const p=+m.progress||0;
       if(m.status==="recognizing text") scanShow("Reading the receipt…",0.35+0.65*p);
       else scanShow(first?"Getting the reader ready…":"Reading the receipt…",Math.min(0.34,0.05+0.3*p)); };
@@ -1663,7 +1696,17 @@ async function startScan(file){
     const w=await getOcr(); if(my!==scanSeq) return;
     try{ localStorage.setItem("mm.ocrReady","1"); }catch(x){}
     const r=await w.recognize(big); if(my!==scanSeq) return;
-    const got=parseReceipt(r.data.text,S.categories);
+    let got=parseReceipt(r.data.text,S.categories);
+    const sumOk=got.total && got.items.length>1 && Math.abs(got.items.reduce((s,x)=>s+x.amount,0)-got.total)<1;
+    if(!got.date || !got.total || !got.sure || (got.items.length>1 && !sumOk)){ /* something is missing: read it again with the stronger clean-up and keep the better reading */
+      scanLog=m=>{ if(my!==scanSeq) return; if(m.status==="recognizing text") scanShow("Reading it again more carefully…",0.5+0.5*(+m.progress||0)); };
+      scanShow("Reading it again more carefully…",0.5);
+      const r2=await w.recognize(strongClean(big)); if(my!==scanSeq) return;
+      const g2=parseReceipt(r2.data.text,S.categories), A=receiptScore(got,r.data.confidence), B=receiptScore(g2,r2.data.confidence);
+      const best=B>A?g2:got, other=B>A?got:g2;
+      if(!best.sure && other.sure){ best.total=other.total; best.sure=true; }
+      ["date","time","total","shop","cat","pay"].forEach(k=>{ if(!best[k] && other[k]) best[k]=other[k]; }); if(!best.items.length) best.items=other.items;
+      got=best; }
     const thumb=sheet.scan.thumb; sheet.scan=null;
     if(!got.lines || (!got.total && !got.items.length && !got.shop)){ drawSheet(); toast("Couldn't read this photo. Try again in good light, with the receipt flat."); return; }
     const e=sheet.e; e.type="Spent";
@@ -1673,7 +1716,10 @@ async function startScan(file){
     if(got.date) e.date=got.date;
     const items=got.items.map(x=>x.name+" "+(Math.round(x.amount*100)/100)).join(", ");
     e.note=[[got.shop, got.time].filter(Boolean).join(", "), items].filter(Boolean).join(": ").slice(0,400);
-    sheet.fromScan={thumb, total:!!got.total};
+    /* the same receipt scanned twice: same receipt fingerprint, or a spend of the same amount on the same day */
+    const rcpt=[norm(got.shop||""),got.date||"",got.time||"",got.total||""].join("|");
+    const dup=got.total ? E.find(x=>!x.before && ((x.rcpt && x.rcpt===rcpt && (got.date||got.time)) || (x.type==="Spent" && Math.abs((+x.amount||0)-got.total)<1 && x.date===(got.date||e.date)))) : null;
+    sheet.fromScan={thumb, total:!!got.total, sure:!!got.sure, rcpt, dup:dup?{amount:dup.amount,date:dup.date,note:String(dup.note||"").slice(0,60)}:null};
     drawSheet();
   }catch(x){ if(my!==scanSeq) return; if(sheet) sheet.scan=null; drawSheet(); toast(navigator.onLine===false?"The first scan needs internet once to get the reader. Try again when you're online.":"Couldn't read this photo. Try again, or type it in."); }
   finally{ if(my===scanSeq) scanLog=null; }
