@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Kifaya">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" href="icon-180.png">
 <style>body{margin:0}</style>
-<script>window.__PHONE__=true; window.__BUILD__="1.39 (17 Dec 2026)";
+<script>window.__PHONE__=true; window.__BUILD__="1.40 (17 Dec 2026)";
 (function(){
  var KEY="mm.store", store={}, L=[];
  try{ store=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){ store={}; }
@@ -447,7 +447,19 @@ body:has(.updbar) .toast{bottom:calc(146px + env(safe-area-inset-bottom,0px))}
 .ok{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;border:0;cursor:pointer;color:var(--ink);background:var(--surface);border-radius:14px;padding:12px 14px;margin:0 0 8px;font:500 15px var(--font)}
 .ok>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ok .tag{font:500 13px var(--font);color:var(--car);flex:none;max-width:48%;text-align:right}
 .sum{background:var(--surface);border-radius:16px;padding:14px;margin:0 0 12px;font:500 15px/1.45 var(--font)}.sec{font:600 13px var(--font);color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:14px 2px 8px}
-.panel.still{animation:none}.panel{overflow-x:hidden;overscroll-behavior:contain}.panel,.panel *{touch-action:pan-y}.secbtn{display:block;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.panel.still{animation:none}
+.wzprog{display:flex;align-items:center;gap:10px;margin:2px 0 14px}.wzbar{flex:1;height:6px;border-radius:3px;background:var(--chip);overflow:hidden}.wzbar i{display:block;height:100%;background:var(--ink);border-radius:3px}.wzprog span{font:600 13px var(--font);color:var(--muted)}
+.wzbig{background:var(--surface);border-radius:20px;padding:18px 16px;margin:0 0 14px}.wzamt{font:700 30px var(--font);letter-spacing:-.5px;color:var(--ink)}.wzamt.in{color:var(--money)}.wzwhen{font:500 14px var(--font);color:var(--muted);margin-top:2px}.wzd{font:400 13px var(--font);color:var(--muted);margin-top:8px;overflow-wrap:anywhere}
+.wzpair{display:grid;gap:8px;margin-bottom:14px}.wzpair .wzbig{margin:0}
+.wzq{font:700 20px var(--font);margin:4px 2px 12px;color:var(--ink)}
+.wzopt{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:var(--surface);border:0;border-radius:16px;padding:16px;margin:0 0 8px;font:600 17px var(--font);color:var(--ink);cursor:pointer;touch-action:manipulation}
+.wzopt small{display:block;font:400 13px var(--font);color:var(--muted);margin-top:2px}.wzopt::after{content:"›";color:var(--muted);font:400 24px var(--font)}
+.wzopt.sel{background:var(--ink);color:var(--bg)}.wzopt.sel small{color:var(--bg);opacity:.75}.wzopt.sel::after{content:"✓";color:var(--bg);font-size:18px}
+.wznav{display:flex;justify-content:space-between;margin-top:8px}.wznav button{background:none;border:0;font:600 16px var(--font);color:var(--car);padding:8px 2px;cursor:pointer}.wznav button:disabled{opacity:.3}
+.wzinp{width:100%;font:600 20px var(--font);background:var(--surface);border:2px solid var(--ink);border-radius:16px;padding:12px 14px;color:var(--ink);margin:0 0 12px}.wzinp.sm{font:500 16px var(--font);border-width:1px;border-color:var(--line)}
+.wzgood{background:color-mix(in srgb,var(--money) 14%,var(--surface));color:var(--ink);border-radius:16px;padding:14px 16px;font:600 16px/1.4 var(--font);margin:0 0 14px}.wzgood span{font-weight:500;color:var(--muted)}
+.wzwarn{background:color-mix(in srgb,#E0A11B 18%,var(--surface));color:var(--ink);border-radius:16px;padding:14px 16px;font:600 16px/1.4 var(--font);margin:0 0 14px}.wzwarn span{font-weight:500;color:var(--muted)}
+.wzlist{background:var(--surface);border-radius:16px;padding:2px 14px;margin:0 0 12px}.wzlist div{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line);font:500 15px var(--font);color:var(--ink)}.wzlist div:last-child{border:0}.wzlist span:last-child{color:var(--muted)}.panel{overflow-x:hidden;overscroll-behavior:contain}.panel,.panel *{touch-action:pan-y}.secbtn{display:block;background:none;border:0;padding:0;cursor:pointer;text-align:left}
 .scanfill img{width:44px;height:56px;object-fit:cover;border-radius:8px;flex:none}
 .lockw{min-height:calc(100vh - 120px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:0 30px;text-align:center;cursor:default}
 .lockw .lk{width:76px;height:76px;color:var(--car)}
@@ -1421,6 +1433,7 @@ function drawSheet(){
   setTimeout(backupBar,0);
   const host=document.getElementById("sheetHost");
   if(!sheet){ host.innerHTML=""; return; }
+  if(sheet.chk){ host.innerHTML=`<div class="sheet" id="sheetBg"><div class="panel" role="dialog" aria-modal="true" aria-label="Check a balance">${chkHtml()}</div></div>`; return; }
   if(sheet.stmt){ const old=host.querySelector(".panel"), top=old?old.scrollTop:0;
     host.innerHTML=`<div class="sheet" id="sheetBg"><div class="panel${old&&old.closest(".sheet")?" still":""}" role="dialog" aria-modal="true" aria-label="Bank statement">${stHtml()}</div></div>`;
     const pn=host.querySelector(".panel"); if(pn) pn.scrollTop=top; return; }
@@ -1918,7 +1931,7 @@ const ST_PEOPLE=["lend","iPaid","borrow","theyPaid"], ST_GOT=["Project","Family"
 const stIsImg=f=>/^image\//.test(f.type)||/\.(png|jpe?g|heic|heif|webp)$/i.test(f.name), stIsPdf=f=>/pdf/.test(f.type)||/\.pdf$/i.test(f.name);
 const stFmt=v=>Number(v).toLocaleString("en-IN",{maximumFractionDigits:2});
 const escRe=s=>String(s).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
-function openStatement(){ const names=acctNames(); const def=names.includes(S.defaults.spent)?S.defaults.spent:names[0];
+function openStatement(pick){ const names=acctNames(); const def=pick&&names.includes(pick)?pick:names.includes(S.defaults.spent)?S.defaults.spent:names[0];
   scanSeq++; sheet={editing:false,id:null,confirmDel:false,e:{type:"Spent",date:todayStr(),amount:"",cats:[],from:"",to:"",note:""},stmt:{step:"pick",acct:def}}; drawSheet(); }
 function stAlive(my,st){ return my===stSeq && sheet && sheet.stmt===st; }
 function stShow(msg,pct){ const st=sheet&&sheet.stmt; if(!st||st.step!=="read") return; if(msg!=null) st.msg=msg; if(pct!=null) st.pct=pct;
@@ -2022,7 +2035,7 @@ function stReview(st,res){
       const dd=stDays(x.e.date,r.date); if(dd<=3 && dd<bd){ bd=dd; best=j; } });
     if(best>=0){ used.add(best); r.status="dup"; if(r.dir==="?"){ r.dir=ex[best].v<0?"out":"in"; } } });
   rows.filter(r=>r.status==="ask" && r.dir!=="?").forEach(r=>{ const g=stGuess(r,acct); if(g){ r.ans=g.ans; r.tag=g.tag||""; r.status="auto"; } });
-  st.rows=rows; st.closing=res.closing; st.step="review"; st.dupOpen=false; drawSheet();
+  st.rows=rows; st.closing=res.closing; st.step="review"; st.dupOpen=false; st.queue=stQueue(st); st.qi=0; st.sub=null; st.view="wiz"; drawSheet();
   const pn=document.querySelector("#sheetHost .panel"); if(pn) pn.scrollTop=0;
 }
 function stDone(r){ const a=r.ans; if(!a||!a.k||r.dir==="?") return false; const k=a.k;
@@ -2055,14 +2068,15 @@ function stHtml(){
     <p class="note" style="margin-top:10px">A PDF, Excel or CSV file, or screenshots. It is read on your phone and not sent anywhere.</p>
     ${st.needPw?`<div class="field" style="margin-top:18px"><label for="stPw">This PDF has a password</label><input id="stPw" type="password" autocomplete="off" style="font-size:20px"><p class="small muted" style="margin-top:6px">Type the code your bank gave you, then tap Open.</p>${st.pwErr?`<p class="err">${esc(st.pwErr)}</p>`:""}</div>
     <button class="primary" data-st="open">Open</button>`:""}`;
-  /* review */
+  /* review: one question at a time, or the full list when asked for */
+  if(st.view!=="list") return stWiz(st);
   const R=st.rows, asks=R.filter(r=>r.status==="ask"||r.open), auto=R.filter(r=>r.status==="auto"&&!r.open), dups=R.filter(r=>r.status==="dup"&&!r.open), bef=R.filter(r=>r.status==="before");
   const adds=R.filter(r=>(r.status==="ask"||r.status==="auto"||r.open) && stDone(r) && r.ans.k!=="skip"), open=asks.filter(r=>!stDone(r));
   const ds=R.map(r=>r.date).sort(), d0=ds[0], d1=ds[ds.length-1], n=x=>x===1;
   const parts=[]; if(dups.length) parts.push(dups.length+(n(dups.length)?" is already in Kifaya, so it's":" are already in Kifaya, so they're")+" left out.");
   if(bef.length) parts.push(bef.length+(n(bef.length)?" is":" are")+" from before you started Kifaya, so "+(n(bef.length)?"it's":"they're")+" left out.");
   if(auto.length) parts.push(auto.length+(n(auto.length)?" is":" are")+" filled in for you.");
-  let h=`${head("Statement · "+esc(wallet(st.acct)))}<div class="sum">Found <b>${R.length}</b> entr${n(R.length)?"y":"ies"} from ${esc(shortDate(d0))} to ${esc(shortDate(d1))}.<br><span class="muted">${parts.join(" ")}${asks.length?` <b style="color:var(--ink)">${asks.length} need${n(asks.length)?"s":""} your answer.</b>`:""}</span></div>`;
+  let h=`${head("Statement · "+esc(wallet(st.acct)))}<button type="button" class="linkbtn" data-st="wzsum" style="margin:-4px 0 10px">‹ Back to summary</button><div class="sum">Found <b>${R.length}</b> entr${n(R.length)?"y":"ies"} from ${esc(shortDate(d0))} to ${esc(shortDate(d1))}.<br><span class="muted">${parts.join(" ")}${asks.length?` <b style="color:var(--ink)">${asks.length} need${n(asks.length)?"s":""} your answer.</b>`:""}</span></div>`;
   if(asks.length) h+=`<div class="sec">Needs your answer</div>`+asks.map(stCard).join("");
   if(auto.length) h+=`<div class="sec">Filled in for you · tap to change</div>`+auto.map(r=>`<button type="button" class="ok" data-st="open" data-r="${r.i}"><span>${r.dir==="out"?"−":"+"} ${stFmt(r.amount)} · ${esc(r.desc)}</span><span class="tag">${esc(stTag(r))}</span></button>`).join("");
   if(dups.length) h+=`<button type="button" class="sec secbtn" data-st="dups">Already in Kifaya (${dups.length}) ${st.dupOpen?"▴":"▾"}</button>`+(st.dupOpen?dups.map(r=>`<button type="button" class="ok" data-st="open" data-r="${r.i}"><span>${r.dir==="out"?"−":"+"} ${stFmt(r.amount)} · ${esc(r.desc)}</span><span class="tag muted">Add anyway</span></button>`).join(""):"");
@@ -2072,6 +2086,117 @@ function stHtml(){
   h+=adds.length?`<button class="primary" data-st="add" style="margin-top:6px">Add ${adds.length} entr${n(adds.length)?"y":"ies"}</button><p class="small muted" style="text-align:center;margin-top:8px">Nothing is added until you tap this.${open.length?" "+open.length+(n(open.length)?" line without an answer is":" lines without an answer are")+" left out.":""}</p>`
     :`<p class="note" style="text-align:center;margin-top:10px">${asks.length?"Answer a line above to add it.":"Nothing new to add from this statement."}</p>`;
   return h;
+}
+/* ---------- check a balance: compare Kifaya with what the bank app or the wallet really has ---------- */
+function openCheck(acct){ scanSeq++; sheet={editing:false,id:null,confirmDel:false,e:{type:"Spent",date:todayStr(),amount:"",cats:[],from:"",to:"",note:""},chk:{acct,val:"",done:false}}; drawSheet(); setTimeout(()=>{ const i=document.getElementById("chkVal"); if(i) i.focus(); },120); }
+function chkHtml(){ const c=sheet.chk, k=(balances()[c.acct]||0), w=esc(wallet(c.acct)), cash=/^(cash|wallet)$/i.test(c.acct);
+  const saved=c.acct===S.goal.account&&!goalOff()?carFund():0;
+  let h=`<div class="row"><h2>Check ${w}</h2><button class="linkbtn" id="closeSheet">Close</button></div>
+    <div class="wzbig"><div class="wzwhen">Kifaya shows</div><div class="wzamt">${esc(rs(k))}</div>${saved>0.5?`<div class="wzwhen">including ${esc(rs(saved))} saved for goals</div>`:""}</div>
+    <div class="wzq">${cash?"How much cash do you have right now?":"What does your bank app show right now?"}</div>
+    <input class="wzinp" id="chkVal" inputmode="decimal" autocomplete="off" placeholder="Rs" value="${esc(c.val)}">`;
+  if(!c.done) return h+`<button class="primary" data-chk="go">Check</button>`;
+  const real=parseAmount(c.val); if(!isFinite(real)) return h+`<p class="err">Type the amount, like 31004</p><button class="primary" data-chk="go">Check</button>`;
+  const d=Math.round((k-real)*100)/100;
+  if(Math.abs(d)<1) return h+`<div class="wzgood">They match.<br><span>Kifaya and ${cash?"your wallet":"your bank"} both show ${esc(rs(real))}.</span></div><button class="primary" id="closeSheet">Done</button>`;
+  return h+`<div class="wzwarn">Kifaya has ${esc(rs(Math.abs(d)))} ${d>0?"more":"less"} than ${cash?"your wallet":"your bank"}.<br><span>${d>0?"Something you spent or sent may be missing.":"Some money that came in may be missing."} How do you want to find it?</span></div>
+    ${cash?"":stOpt("chkx","stmt","Read my bank statement","Kifaya asks about each line it can't match",false).replace('data-st="chkx" data-v="stmt"','data-chk="stmt"')}
+    ${`<button type="button" class="wzopt" data-chk="add"><span>Add what I forgot<small>Type it in myself</small></span></button>`}
+    <button type="button" class="wzopt" data-chk="fix"><span>Just fix the number<small>Kifaya will show ${esc(rs(real))}</small></span></button>`; }
+async function chkClick(a){ const c=sheet&&sheet.chk; if(!c) return; const inp=document.getElementById("chkVal"); if(inp) c.val=inp.value;
+  if(a==="go"){ c.done=true; drawSheet(); return; }
+  const k=balances()[c.acct]||0, real=parseAmount(c.val), d=k-real;
+  if(a==="stmt"){ openStatement(c.acct); return; }
+  if(a==="add"){ const t=d>0?"Spent":"Received", acct=c.acct; openSheet(t); sheet.e.from=acct; sheet.e.amount=String(Math.round(Math.abs(d)*100)/100); drawSheet(); return; }
+  if(a==="fix"){ if(!isFinite(real)) return; const N=clone(S); const ac=N.accounts.find(x=>x.name===c.acct); if(!ac) return; ac.corr=Math.round(((+ac.corr||0)-d)*100)/100;
+    try{ await profileRef.set(N); S=N; sheet=null; drawSheet(); render(); toast(wallet(c.acct)+" now shows "+rs(real)); }catch(x){ toast(writeError(x)); } } }
+/* ---------- statement questions, one at a time ---------- */
+function stQueue(st){ const ask=st.rows.filter(r=>r.status==="ask"), used=new Set(), q=[];
+  /* the same amount in and out within 2 days: one question, "did it just pass through you?" */
+  ask.forEach(a=>{ if(used.has(a)||a.dir==="?") return; const b=ask.find(x=>!used.has(x)&&x!==a&&x.dir!=="?"&&x.dir!==a.dir&&Math.abs(x.amount-a.amount)<0.01&&stDays(x.date,a.date)<=2);
+    if(b){ used.add(a); used.add(b); const i=a.dir==="in"?a:b, o=a.dir==="in"?b:a; q.push({pair:[i.i,o.i],date:i.date<o.date?i.date:o.date}); } });
+  ask.forEach(r=>{ if(!used.has(r)) q.push({row:r.i,date:r.date}); });
+  return q.sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:0); }
+function stOpt(act,v,label,sub,sel){ return `<button type="button" class="wzopt${sel?" sel":""}" data-st="${act}" data-v="${esc(v)}"><span>${esc(label)}${sub?`<small>${esc(sub)}</small>`:""}</span></button>`; }
+function stBig(r){ const out=r.dir==="out", inn=r.dir==="in", who=stName(r.raw||r.desc,r.dir);
+  return `<div class="wzbig"><div class="wzamt${inn?" in":""}">${out?"− ":inn?"+ ":""}Rs ${stFmt(r.amount)}</div><div class="wzwhen">${esc(shortDate(r.date))}${inn&&who?" · from "+esc(who):out&&who?" · to "+esc(who):""}</div><div class="wzd">${esc(r.desc)}</div></div>`; }
+function stBal(st){ const R=st.rows, ds=R.map(r=>r.date).sort(), d1=ds[ds.length-1], acct=st.acct;
+  if(st.closing==null || !isFinite(st.closing)) return null;
+  const adds=R.filter(r=>(r.status==="ask"||r.status==="auto"||r.open) && stDone(r) && r.ans.k!=="skip");
+  const after=E.filter(e=>e.date>d1 && e.type!=="Lent" && e.type!=="Borrowed").reduce((s,e)=>s+(stEff(e,acct)||0),0);
+  const pred=(balances()[acct]||0)-after+adds.reduce((s,r)=>s+stNet(r),0); return {pred, diff:Math.round((pred-st.closing)*100)/100, d1}; }
+function stWiz(st){
+  const head=t=>`<div class="row"><h2>${t}</h2><button class="linkbtn" data-st="close">Close</button></div>`, Q=st.queue||[], it=Q[st.qi];
+  const title="Statement · "+esc(wallet(st.acct));
+  if(!it){ /* done */
+    const R=st.rows, n=x=>x===1, adds=R.filter(r=>(r.status==="ask"||r.status==="auto"||r.open) && stDone(r) && r.ans.k!=="skip");
+    const mine=adds.filter(r=>r.status==="ask"||r.open).length, auto=adds.filter(r=>r.status==="auto"&&!r.open).length, pt=R.filter(r=>r.pt).length/2, dups=R.filter(r=>r.status==="dup").length, bef=R.filter(r=>r.status==="before").length, skip=R.filter(r=>(r.status==="ask"||r.open)&&!r.pt&&(!stDone(r)||r.ans.k==="skip")).length;
+    const b=stBal(st), w=esc(wallet(st.acct)); let h=head(title);
+    if(b) h+=Math.abs(b.diff)<1?`<div class="wzgood">Done. After adding these, Kifaya shows ${esc(rs(b.pred))} for ${w}.<br><span>That matches your statement.</span></div>`
+      :`<div class="wzwarn">After adding these, Kifaya shows ${esc(rs(b.pred))} for ${w}. Your statement ends at ${esc(rs(st.closing))}.<br><span>That's ${esc(rs(Math.abs(b.diff)))} ${b.diff>0?"more":"less"}.${skip?" Lines you skipped aren't counted.":""}${adds.some(r=>ST_PEOPLE.includes(r.ans.k))?" Lent and borrowed records don't change balances.":""}</span></div>`;
+    else h+=`<div class="wzgood">Done.</div>`;
+    const li=[["Your answers",mine],["Filled in for you",auto],["Passed through you, left out",pt?pt+(n(pt)?" pair":" pairs"):0],["Already in Kifaya",dups],["From before you started Kifaya",bef],["Skipped",skip]].filter(x=>x[1]);
+    h+=`<div class="wzlist">${li.map(([a,v])=>`<div><span>${a}</span><span>${v}</span></div>`).join("")}</div>`;
+    h+=stOpt("wzlist","1","See everything before adding","",false);
+    if(Q.length) h+=`<div class="wznav"><button type="button" data-st="wzback">‹ Back</button><span></span></div>`;
+    h+=adds.length?`<button class="primary" data-st="add" style="margin-top:8px">Add ${adds.length} entr${n(adds.length)?"y":"ies"}</button><p class="small muted" style="text-align:center;margin-top:8px">Nothing is added until you tap this.</p>`
+      :`<p class="note" style="text-align:center;margin-top:10px">Nothing new to add from this statement.</p>`;
+    return h; }
+  let h=`<div class="row"><h2>${title}</h2><button class="linkbtn" data-st="wzfinish">Finish</button></div>
+    <div class="wzprog"><div class="wzbar"><i style="width:${Math.round((st.qi+1)/Q.length*100)}%"></i></div><span>${st.qi+1} of ${Q.length}</span></div>`;
+  const nav=`<div class="wznav"><button type="button" data-st="wzback"${st.qi===0&&!st.sub?" disabled":""}>‹ Back</button><button type="button" data-st="wzskip">Skip</button></div>`;
+  if(it.pair){ const a=st.rows[it.pair[0]], b=st.rows[it.pair[1]];
+    return h+`<div class="wzpair">${stBig(a)}${stBig(b)}</div><div class="wzq">Did this money just pass through you?</div>
+      ${stOpt("wzpair","yes","Yes, it came in and went out","Leave both out. Passed through me, or it was refunded.",a.pt)}${stOpt("wzpair","no","No, ask me about each one","",false)}${nav}`; }
+  const r=st.rows[it.row], a=r.ans||{}, k=a.k, out=r.dir==="out", others=acctNames().filter(x=>x!==st.acct);
+  h+=stBig(r);
+  if(r.dir==="?") return h+`<div class="wzq">Did this money go out or come in?</div>${stOpt("wzdir","out","Money went out","",false)}${stOpt("wzdir","in","Money came in","",false)}${nav}`;
+  const sub=st.sub;
+  if(sub==="who"){ const ps=people().slice(0,6);
+    return h+`<div class="wzq">${k==="lend"?"Who did you lend it to?":k==="iPaid"?"Who did you pay back?":k==="borrow"?"Who did you borrow from?":"Who paid you back?"}</div>
+      <input class="wzinp" data-stin="who" data-r="${r.i}" autocomplete="off" placeholder="Name" value="${esc(a.who||"")}">
+      ${ps.length?`<div class="chips" style="margin:-4px 0 12px">${ps.map(p=>stChip("who",r.i,p.name,p.name,String(a.who||"").toLowerCase()===p.name.toLowerCase())).join("")}</div>`:""}
+      <p class="note" style="margin:0 2px 12px">This only keeps a record of who owes whom. It doesn't change your account balances.</p>
+      <button class="primary" data-st="wznext">Next</button>${nav}`; }
+  if(sub==="acct") return h+`<div class="wzq">${k==="moveTo"?"Which of your accounts did it go to?":"Which of your accounts did it come from?"}</div>${others.map(x=>stOpt("wzacct",x,wallet(x),"",a.to===x)).join("")}${nav}`;
+  if(sub==="more"){ const cats=catOrder();
+    return h+`<div class="wzq">${out?"Pick a category":"What was this money?"}</div>
+      ${out?`<div class="chips" style="margin-bottom:12px">${cats.map(c=>stChip("wzcat",r.i,c,c,k==="spent"&&a.cat===c)).join("")}</div>`
+        :`<div class="chips" style="margin-bottom:12px">${[["Project","A project"],["Family","Family"],["Person","A person"]].map(([v,l])=>stChip("wzsrc",r.i,v,l,k===v)).join("")}</div>`}
+      <input class="wzinp sm" data-stin="note" data-r="${r.i}" autocomplete="off" placeholder="Add a note (optional)" value="${esc(a.note||"")}">
+      ${(out?ST_OUT.filter(x=>["lend","iPaid","moveTo"].includes(x[0])):ST_IN.filter(x=>["borrow","theyPaid","moveFrom"].includes(x[0]))).filter(x=>!(x[0]==="moveTo"||x[0]==="moveFrom")||others.length).map(([v,l])=>stOpt("wzpick",v,v==="moveTo"?"Moved to my own account":v==="moveFrom"?"Moved from my own account":l,"",k===v)).join("")}
+      <button class="primary" data-st="wznext" ${stDone(r)?"":"disabled"} style="margin-top:6px">Next</button>${nav}`; }
+  /* first question */
+  if(out){ const top=catOrder().filter(c=>c!=="Other").slice(0,3);
+    return h+`<div class="wzq">What was this?</div>${top.map(c=>stOpt("wzcat",c,c,"",k==="spent"&&a.cat===c)).join("")}
+      ${stOpt("wzsub","more","Something else","See all categories, or type a note",false)}${stOpt("wzpick","pass","Not my money","I was passing it on",k==="pass")}${nav}`; }
+  return h+`<div class="wzq">What was this money?</div>${stOpt("wzsrc","Project","Project money","",k==="Project")}${stOpt("wzsrc","Family","Family","",k==="Family")}
+    ${stOpt("wzsub","more","Something else","A person, borrowed, paid back, or a note",false)}${stOpt("wzpick","pass","Not my money","It was passing through me",k==="pass")}${nav}`;
+}
+function stWizClick(st,a,v,t){
+  const Q=st.queue||[], it=Q[st.qi], r=it&&it.row!=null?st.rows[it.row]:null;
+  const next=()=>{ st.qi=Math.min(Q.length,st.qi+1); st.sub=null; drawSheet(); const pn=document.querySelector("#sheetHost .panel"); if(pn) pn.scrollTop=0; };
+  if(a==="wzlist"){ st.view="list"; drawSheet(); const pn=document.querySelector("#sheetHost .panel"); if(pn) pn.scrollTop=0; return true; }
+  if(a==="wzsum"){ st.view="wiz"; st.qi=Q.length; st.sub=null; drawSheet(); return true; }
+  if(a==="wzfinish"){ st.qi=Q.length; st.sub=null; drawSheet(); return true; }
+  if(a==="wzback"){ if(st.sub) st.sub=null; else st.qi=Math.max(0,st.qi-1); drawSheet(); return true; }
+  if(a==="wzskip"){ if(it&&it.pair){ it.pair.forEach(i=>{ const x=st.rows[i]; x.ans={k:"skip"}; x.pt=false; }); } else if(r){ r.ans={k:"skip"}; } next(); return true; }
+  if(a==="wzpair"){ const [x,y]=it.pair.map(i=>st.rows[i]);
+    if(v==="yes"){ [x,y].forEach(z=>{ z.ans={k:"skip"}; z.pt=true; }); next(); }
+    else { [x,y].forEach(z=>{ z.pt=false; z.ans=null; }); Q.splice(st.qi,1,{row:x.i,date:x.date},{row:y.i,date:y.date}); st.sub=null; drawSheet(); }
+    return true; }
+  if(!r) return false;
+  if(a==="wzdir"){ r.dir=v; r.ans=null; drawSheet(); return true; }
+  if(a==="wzsub"){ st.sub=v; if(!r.ans) r.ans={}; drawSheet(); return true; }
+  if(a==="wzcat"){ const note=r.ans&&r.ans.note; r.ans={k:"spent",cat:v}; if(note) r.ans.note=note; r.tag=""; if(st.sub) drawSheet(); else next(); return true; }
+  if(a==="wzsrc"){ const note=r.ans&&r.ans.note; r.ans={k:v,name:stName(r.raw||r.desc,r.dir)}; if(note) r.ans.note=note; if(st.sub) drawSheet(); else next(); return true; }
+  if(a==="wzpick"){ const note=r.ans&&r.ans.note; r.ans={k:v}; if(note) r.ans.note=note;
+    if(ST_PEOPLE.includes(v)){ r.ans.who=stName(r.raw||r.desc,r.dir); st.sub="who"; drawSheet(); return true; }
+    if(v==="moveTo"||v==="moveFrom"){ const o=acctNames().filter(x=>x!==st.acct); if(o.length===1){ r.ans.to=o[0]; next(); } else { st.sub="acct"; drawSheet(); } return true; }
+    next(); return true; }
+  if(a==="wzacct"){ r.ans.to=v; next(); return true; }
+  if(a==="wznext"){ if(stDone(r)) next(); else drawSheet(); return true; }
+  return false;
 }
 function stReadInputs(){ const st=sheet&&sheet.stmt; if(!st||!st.rows) return; document.querySelectorAll("[data-stin]").forEach(el=>{ const r=st.rows[+el.dataset.r]; if(r && r.ans) r.ans[el.dataset.stin]=el.value; }); }
 function stClick(t){
@@ -2086,6 +2211,7 @@ function stClick(t){
     if(r){ r.open=true; if(r.status==="dup"){ r.status="ask"; const g=stGuess(r,st.acct); r.ans=g?g.ans:null; r.tag=g&&g.tag||""; } drawSheet(); } return; }
   if(a==="dups"){ st.dupOpen=!st.dupOpen; drawSheet(); return; }
   if(a==="add"){ stAdd(); return; }
+  if(/^wz/.test(a) && stWizClick(st,a,v,t)) return;
   if(!r) return;
   if(a==="dir"){ r.dir=v; r.ans=null; }
   else if(a==="k"){ const old=r.ans||{}; r.tag=""; r.ans={k:v};
@@ -2100,7 +2226,7 @@ function stClick(t){
   drawSheet();
 }
 function stDoc(r,acct,created){
-  const a=r.ans, k=a.k, amt=r.amount, date=r.date, note=String(r.desc||"").slice(0,200);
+  const a=r.ans, k=a.k, amt=r.amount, date=r.date, note=(String(a.note||"").trim()||String(r.desc||"")).slice(0,200);
   const b={amount:amt,date,goal:"",pass:false,cat:"",cats:[],bill:"",src:"",from:acct,to:"",note,before:false,created};
   if(k==="spent") return Object.assign(b,{type:"Spent",cat:a.cat,bill:a.bill||""});
   if(k==="pass") return r.dir==="out"?Object.assign(b,{type:"Spent",pass:true,cat:S.categories.includes("Other")?"Other":S.categories[0]}):Object.assign(b,{type:"Received",pass:true,src:"Other"});
@@ -2143,9 +2269,10 @@ function toast(t){ const h=document.getElementById("toastHost"); h.innerHTML=`<d
 
 /* ---------- events ---------- */
 document.addEventListener("click", ev=>{
-  const t=ev.target.closest("#dateBtn,[data-calmon],[data-day],[data-st],#scanBtn,#scanCancel,#addCat,[data-delacc],[data-gplace],[data-gmain],#addAcc,[data-lockafter],#usePin,#useFace,#lockArea,[data-goal],#goalsDone,#newGoal,[data-editgoal],[data-addgoal],[data-gpick],#gsClose,#gsBg,#gsSave,#gsDel,[data-setlimit],#lsClose,#lsBg,#lsSave,#lsDel,[data-warn],#searchBtn,#srClose,#srBg,[data-person],[data-mjump],[data-pass],#eyeBtn,[data-card],#faceBtn,#faceOn,#faceOff,[data-src],[data-rname],[data-checklater],[data-voice],[data-vlang],[data-vdel],[data-vedit],#vMic,#vPaste,#vRead,#vSave,#vClose,#vBg,[data-snap],[data-act],[data-who],[data-payback],[data-setup],[data-opencat],[data-bill],[data-tab],[data-add],[data-pay],[data-edit],[data-mon],[data-k],[data-cat],[data-from],[data-to],[data-delbill],[data-delcat],#closeSheet,#saveBtn,#delBtn,#addBill,#dlx,#dlb,#sheetBg");
+  const t=ev.target.closest("[data-chk],#dateBtn,[data-calmon],[data-day],[data-st],#scanBtn,#scanCancel,#addCat,[data-delacc],[data-gplace],[data-gmain],#addAcc,[data-lockafter],#usePin,#useFace,#lockArea,[data-goal],#goalsDone,#newGoal,[data-editgoal],[data-addgoal],[data-gpick],#gsClose,#gsBg,#gsSave,#gsDel,[data-setlimit],#lsClose,#lsBg,#lsSave,#lsDel,[data-warn],#searchBtn,#srClose,#srBg,[data-person],[data-mjump],[data-pass],#eyeBtn,[data-card],#faceBtn,#faceOn,#faceOff,[data-src],[data-rname],[data-checklater],[data-voice],[data-vlang],[data-vdel],[data-vedit],#vMic,#vPaste,#vRead,#vSave,#vClose,#vBg,[data-snap],[data-act],[data-who],[data-payback],[data-setup],[data-opencat],[data-bill],[data-tab],[data-add],[data-pay],[data-edit],[data-mon],[data-k],[data-cat],[data-from],[data-to],[data-delbill],[data-delcat],#closeSheet,#saveBtn,#delBtn,#addBill,#dlx,#dlb,#sheetBg");
   if(!t) return;
   if(t.dataset.st){ stClick(t); return; }
+  if(t.dataset.chk){ chkClick(t.dataset.chk); return; }
   if(t.id==="dateBtn"){ readSheetInputs(); if(sheet.cal) sheet.cal=null; else { const [Y,M]=String(sheet.e.date||todayStr()).split("-").map(Number); sheet.cal={y:Y,m:M-1}; } drawSheet(); return; }
   if(t.dataset.calmon){ readSheetInputs(); const c=sheet.cal; c.m+=+t.dataset.calmon; if(c.m<0){ c.m=11; c.y--; } if(c.m>11){ c.m=0; c.y++; } const n=new Date(); if(c.y>n.getFullYear()||(c.y===n.getFullYear()&&c.m>n.getMonth())){ c.y=n.getFullYear(); c.m=n.getMonth(); } drawSheet(); return; }
   if(t.dataset.day){ readSheetInputs(); if(t.dataset.day<=todayStr()){ sheet.e.date=t.dataset.day; sheet.cal=null; } drawSheet(); return; }
@@ -2173,7 +2300,7 @@ document.addEventListener("click", ev=>{
   if(t.dataset.pass){ readSheetInputs(); sheet.e.pass=!sheet.e.pass; drawSheet(); return; }
   if(t.id==="eyeBtn"){ showAmt=!showAmt; render(); return; }
   if(t.dataset.card!==undefined){ const c=t.dataset.card; const btns=[...document.querySelectorAll(".wc")]; const isFront=btns.length && btns[btns.length-1]===t;
-    if(isFront){ if(c==="__goal"){ goalsOpen=true; render(); } return; }
+    if(isFront){ if(c==="__goal"){ goalsOpen=true; render(); } else openCheck(c); return; }
     frontCard=c; try{localStorage.setItem("mm.card",c);}catch(e){} render(); return; }
   if(t.id==="faceBtn"||t.id==="lockArea"){ faceUnlock(); return; }
   if(t.id==="usePin"){ lockPin=true; render(); return; }
